@@ -984,6 +984,17 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
   .hero-search button { padding: 0.65rem 0.95rem; }
 }
 
+/* Phones and tablets. Text fields under 16px make iPhones zoom the page when tapped,
+   and small controls need more room for a finger. */
+@media (max-width: 900px), (pointer: coarse) {
+  .facet-search, .select select, .combo input,
+  .ff input:not([type="radio"]):not([type="checkbox"]), .ff textarea, .ff select { font-size: 16px; }
+  .opt { padding-block: 0.6rem; }
+  .facet .more, #filters-reset { min-height: 40px; padding-inline: 0.25rem; }
+  .facet .more { margin-top: 0.2rem; }
+  .sky-group button { padding: 0.5rem 0.85rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
