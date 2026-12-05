@@ -59,7 +59,9 @@ Live site: https://ehsanmalik360.github.io/pakistani-academians-in-usa/
 2. Push this folder to the repository (`master.xlsx` stays local).
 3. Go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then Save.
 4. After a minute or two the site is live at `https://<your-username>.github.io/pk-professors/`.
-5. Optional custom domain: add it under Settings → Pages → Custom domain, then create a CNAME record at your domain registrar pointing to `<your-username>.github.io`. Tick "Enforce HTTPS" once it's available.
+5. Optional custom domain: add it under Settings → Pages → Custom domain. At your registrar, point the root domain at GitHub with four A records (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) and `www` at `<your-username>.github.io` with a CNAME record. Tick "Enforce HTTPS" once it's available, and verify the domain under your account's Settings → Pages so no one else can claim it. GitHub commits a `CNAME` file to the repository: pull it, run `python scripts/build_seo.py` and push, so the canonical link, `sitemap.xml`, `robots.txt` and the 404 page use the new address.
+
+`robots.txt`, `sitemap.xml` and the canonical link are written by `scripts/build_seo.py` (which `build_data.py` also runs). It takes the address from `CNAME`, or uses the github.io address when there is none. Search engines only read `robots.txt` at a domain's root, so it takes effect once a custom domain is set; until then, submit `sitemap.xml` in Google Search Console. `404.html` is self-contained, because GitHub serves it at whatever address was missing, and it offers a search for the words in that address.
 
 ## After publishing
 

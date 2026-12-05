@@ -740,6 +740,10 @@ def build(path):
     stamps = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(stamps)
     stamps.main()
+    spec = importlib.util.spec_from_file_location("build_seo", Path(__file__).with_name("build_seo.py"))
+    seo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seo)
+    seo.main()
 
     with_alma = sum(1 for p in people if p["a"])
     cats = {}

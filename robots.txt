@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ehsanmalik360.github.io/pakistani-academians-in-usa/sitemap.xml
