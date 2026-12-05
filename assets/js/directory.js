@@ -1,8 +1,8 @@
-import { $, $$, esc, fmt, plural, debounce, highlight, initials, shortSchool, toast, copyText, ICONS, STATE_NAMES } from "./utils.js";
+import { $, $$, esc, fmt, plural, debounce, highlight, initials, shortSchool, toast, copyText, ICONS } from "./utils.js";
 import {
-  people, state, FIELDS, FIELD_SHORT, LINKS, STATUS, FACETS, saved,
-  on, update, toggle, reset, results, facetCounts, totals, words, filterCount, hasFilters,
-  toggleSaved, openProfessor, absoluteUrl, fieldColor,
+  people, state, FIELDS, FIELD_SHORT, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
+  on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount, hasFilters,
+  openProfessor, absoluteUrl, fieldColor, countryName, countryShort, regionName, regionShort, lens,
 } from "./store.js";
 
 const BATCH = window.matchMedia("(max-width: 600px)").matches ? 10 : 18;
@@ -16,19 +16,19 @@ export const currentList = () => list;
 /* ------------------------------------------------------------------ cards */
 
 export function card(p, i = 0, ws = words()) {
-  const isSaved = saved.has(p.id);
   const ties = p.a.length
     ? p.a.slice(0, 3).map((s) => `<li><button type="button" class="tie" data-school="${esc(s)}" title="Show everyone who studied at ${esc(s)}">${esc(shortSchool(s))}</button></li>`).join("")
-    : `<li><span class="tie plain">${esc(LINKS[p.l] || "Connection to Pakistan")}</span></li>`;
+    : p.w.length
+      ? p.w.slice(0, 2).map((s) => `<li><span class="tie plain" title="Worked at ${esc(s)}">Worked at ${esc(shortSchool(s))}</span></li>`).join("")
+      : `<li><span class="tie plain">${esc(LINKS[p.l] || "Connection to Pakistan")}</span></li>`;
   const badge = p.s !== "active" ? `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>` : p.m ? `<span class="mail-dot" role="img" title="Email address on their faculty profile" aria-label="Email address on their faculty profile">${ICONS.mail}</span>` : "";
   return `<article class="card" style="--fc:${fieldColor(p)};--i:${i % BATCH}" data-id="${esc(p.id)}">
     <button type="button" class="card-hit" aria-label="Open details for ${esc(p.n)}"></button>
     <div class="card-top">
       <span class="avatar" aria-hidden="true">${esc(initials(p.n))}</span>
-      <div><h3>${highlight(p.n, ws)}</h3><p class="ptitle">${esc(p.t)}</p></div>
-      <button type="button" class="save" data-save="${esc(p.id)}" aria-pressed="${isSaved}" aria-label="${isSaved ? "Remove from saved" : "Save"} ${esc(p.n)}">${ICONS.bookmark}</button>
+      <div><h3>${highlight(p.n, ws)}</h3><p class="ptitle">${esc(p.t)}</p>${p.sv ? `<p class="phd-pill" title="Their university profile says they are accepting PhD students">Accepting PhD students</p>` : ""}${p.gr.length ? `<p class="phd-pill grant-pill" title="Public grant records show they lead an active research grant">Active research grant</p>` : ""}</div>
     </div>
-    <p class="where"><span>${highlight(p.u, ws)}</span>${p.st ? `<span class="st" title="${esc(STATE_NAMES[p.st] || "")}">${p.st}</span>` : ""}</p>
+    <p class="where"><span>${highlight(p.u, ws)}</span><span class="st" title="${esc([regionName(p.st), countryName(p.co)].filter(Boolean).join(", "))}">${esc([regionShort(p.st), countryShort(p.co)].filter(Boolean).join(" · "))}</span></p>
     <p class="research">${highlight(p.r, ws)}</p>
     <ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>
     <div class="card-foot">
@@ -41,10 +41,12 @@ export function card(p, i = 0, ws = words()) {
 /* ---------------------------------------------------------------- facets */
 
 const FACET_DEFS = [
-  { key: "fields", title: "Field", limit: 9, label: (v) => FIELD_SHORT[v] || v, swatch: (v) => `var(--f${FIELDS.indexOf(v) % 9})` },
-  { key: "schools", title: "Studied in Pakistan at", limit: 7, searchable: "Find a university", label: shortSchool, full: (v) => v },
-  { key: "states", title: "Teaching in", limit: 6, searchable: "Find a state", label: (v) => STATE_NAMES[v] || v },
-  { key: "links", title: "Connection to Pakistan", limit: 4, label: (v) => LINKS[v] || v },
+  { key: "countries", title: "Country", tag: "Country", limit: 6, label: countryName },
+  { key: "fields", title: "Field", tag: "Field", limit: 9, label: (v) => FIELD_SHORT[v] || v, swatch: (v) => `var(--f${FIELDS.indexOf(v) % 9})` },
+  { key: "schools", title: "Studied in Pakistan at", tag: "Studied", limit: 7, searchable: "Find a university", label: shortSchool, full: (v) => v },
+  { key: "states", title: "State or region", tag: "Region", limit: 6, searchable: "Find a state or region", label: regionName, full: (v) => `${regionName(v)} (${countryName(people.find((p) => p.st === v)?.co)})` },
+  { key: "roles", title: "Role", tag: "Role", limit: 3, label: (v) => ROLES[v] || v, hint: (v) => ROLE_HINT[v] },
+  { key: "links", title: "Connection to Pakistan", tag: "Connection", limit: 5, label: (v) => LINKS[v] || v },
 ];
 const facetUi = {};
 
@@ -59,11 +61,15 @@ function buildFilters() {
     </section>`).join("") +
     `<section class="facet">
       <h4><span>Availability</span></h4>
+      ${people.some((p) => p.sv) ? `<label class="switch"><span>Accepting PhD students<small>Their university profile says so</small></span><input type="checkbox" id="f-phd"><span class="track"></span></label>` : ""}
+      ${people.some((p) => p.gr.length) ? `<label class="switch"><span>Active research grant<small>From public grant records</small></span><input type="checkbox" id="f-grant"><span class="track"></span></label>` : ""}
       <label class="switch"><span>Active faculty only<small>Hide emeritus, adjunct and visiting</small></span><input type="checkbox" id="f-active"><span class="track"></span></label>
       <label class="switch"><span>Email on their profile<small>The faculty page lists an address</small></span><input type="checkbox" id="f-email"><span class="track"></span></label>
     </section>`;
 
   const all = {
+    countries: COUNTRY_KEYS,
+    roles: Object.keys(ROLES),
     fields: FIELDS.filter((f) => people.some((p) => p.c === f)),
     schools: totals("schools").map(([s]) => s),
     states: totals("states").map(([s]) => s),
@@ -83,6 +89,8 @@ function buildFilters() {
   }
   $("#f-active").addEventListener("change", (e) => update({ active: e.target.checked }));
   $("#f-email").addEventListener("change", (e) => update({ email: e.target.checked }));
+  $("#f-phd")?.addEventListener("change", (e) => update({ phd: e.target.checked }));
+  $("#f-grant")?.addEventListener("change", (e) => update({ grant: e.target.checked }));
 }
 
 function renderFacet(d) {
@@ -91,6 +99,11 @@ function renderFacet(d) {
   const selected = state[d.key];
   let values = ui.values;
   if (ui.query) values = values.filter((v) => (d.full ? d.full(v) : d.label(v)).toLowerCase().includes(ui.query) || v.toLowerCase().includes(ui.query));
+  if (d.key === "states" && lens()) {
+    // Only the regions of the country in focus.
+    const co = lens();
+    values = values.filter((v) => selected.has(v) || people.some((p) => p.st === v && p.co === co));
+  }
   if (d.key === "schools" || d.key === "states") {
     values = [...values].sort((a, b) => (selected.has(b) - selected.has(a)) || (counts.get(b) || 0) - (counts.get(a) || 0));
   }
@@ -100,7 +113,7 @@ function renderFacet(d) {
     ? visible.map((v) => {
         const n = counts.get(v) || 0;
         const on = selected.has(v);
-        return `<li><button type="button" class="opt${n || on ? "" : " zero"}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(d.full ? d.full(v) : d.label(v))}">
+        return `<li><button type="button" class="opt${n || on ? "" : " zero"}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(d.hint ? d.hint(v) : d.full ? d.full(v) : d.label(v))}">
           <span class="box">${ICONS.check}</span>
           <span class="label">${d.swatch ? `<i class="swatch" style="--c:${d.swatch(v)}"></i>` : ""}<span>${esc(d.label(v))}</span></span>
           <span class="n">${fmt(n)}</span></button></li>`;
@@ -117,9 +130,11 @@ function renderFacet(d) {
 function renderActive() {
   const tags = [];
   if (state.q) tags.push({ label: `“${state.q}”`, kind: "Search", clear: () => { $("#q").value = ""; update({ q: "" }); } });
-  for (const d of FACET_DEFS) for (const v of state[d.key]) tags.push({ label: d.label(v), kind: d.title.split(" ")[0], clear: () => toggle(d.key, v, false) });
+  for (const d of FACET_DEFS) for (const v of state[d.key]) tags.push({ label: d.label(v), kind: d.tag, clear: () => toggle(d.key, v, false) });
   if (state.active) tags.push({ label: "Active faculty only", clear: () => update({ active: false }) });
   if (state.email) tags.push({ label: "Email on profile", clear: () => update({ email: false }) });
+  if (state.phd) tags.push({ label: "Accepting PhD students", clear: () => update({ phd: false }) });
+  if (state.grant) tags.push({ label: "Active research grant", clear: () => update({ grant: false }) });
   const root = $("#active-filters");
   root.innerHTML = tags.map((t, i) => `<button type="button" class="tag" data-i="${i}" aria-label="Remove filter ${esc(t.label)}">${t.kind ? `<em>${esc(t.kind)}</em>` : ""}${esc(t.label)}${ICONS.x}</button>`).join("") +
     (tags.length > 1 ? `<button type="button" class="link-btn" data-reset>Clear all</button>` : "");
@@ -137,20 +152,32 @@ function renderActive() {
 function renderCount() {
   const total = people.length;
   $("#results-count").innerHTML = list.length === total
-    ? `<b>${fmt(total)}</b> professors`
-    : `<b>${fmt(list.length)}</b> ${list.length === 1 ? "professor" : "professors"} <small>of ${fmt(total)}</small>`;
+    ? `<b>${fmt(total)}</b> people`
+    : `<b>${fmt(list.length)}</b> ${list.length === 1 ? "person" : "people"} <small>of ${fmt(total)}</small>`;
+  const fixed = corrections();
+  if (fixed.length) {
+    $("#results-count").insertAdjacentHTML("beforeend", ` <small class="search-fix">Showing results for ${fixed.map(([, w]) => `“${esc(w)}”`).join(", ")}</small>`);
+  }
+  // Filtered to one Pakistani institution: offer its alumni widget.
+  if (state.schools.size === 1) {
+    const [s] = state.schools;
+    $("#results-count").insertAdjacentHTML("beforeend", ` <button type="button" class="embed-chip" data-embed="${esc(s)}" title="Show these alumni on your university’s website"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Add to your website</button>`);
+  }
 }
 
 function emptyState() {
   return `<div class="empty-state">
-    <h3>No one matches all of that — yet</h3>
+    <h3>No one matches that yet</h3>
     <p>Try a broader word, remove a filter, or search for the city instead of the university’s full name.</p>
     <div class="btns">
       ${state.q ? `<button type="button" class="btn" data-empty="q">Clear the search</button>` : ""}
       ${filterCount() ? `<button type="button" class="btn" data-empty="filters">Remove filters</button>` : ""}
-      <button type="button" class="btn primary" data-empty="all">Start over</button>
+      <button type="button" class="btn" data-empty="all">Start over</button>
     </div>
-    <p style="margin:1.25rem 0 0">Think someone is missing? <button type="button" class="link-btn" data-form="suggest">Suggest a professor</button></p>
+    <div class="empty-add">
+      <p>Looking for someone who isn’t listed? Tell us about them and we’ll add them.</p>
+      <button type="button" class="btn primary" data-form="suggest">${ICONS.plus} Suggest a professor</button>
+    </div>
   </div>`;
 }
 
@@ -184,6 +211,8 @@ function renderAll() {
   FACET_DEFS.forEach(renderFacet);
   $("#f-active").checked = state.active;
   $("#f-email").checked = state.email;
+  if ($("#f-phd")) $("#f-phd").checked = state.phd;
+  if ($("#f-grant")) $("#f-grant").checked = state.grant;
   $("#sort").value = state.sort;
   $$(".seg [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
   if ($("#q") !== document.activeElement) $("#q").value = state.q;
@@ -207,12 +236,6 @@ function bindEvents() {
   });
 
   $("#grid").addEventListener("click", (e) => {
-    const save = e.target.closest("[data-save]");
-    if (save) {
-      const on = toggleSaved(save.dataset.save);
-      toast(on ? "Saved to your list" : "Removed from your list");
-      return;
-    }
     const tie = e.target.closest("[data-school]");
     if (tie) {
       toggle("schools", tie.dataset.school, true);
@@ -224,7 +247,7 @@ function bindEvents() {
       const what = empty.dataset.empty;
       if (what === "q" || what === "all") $("#q").value = "";
       if (what === "q") update({ q: "" });
-      else if (what === "filters") { FACETS.forEach((f) => state[f].clear()); update({ active: false, email: false }); }
+      else if (what === "filters") { FACETS.forEach((f) => state[f].clear()); update({ active: false, email: false, phd: false, grant: false }); }
       else reset();
       return;
     }
@@ -277,16 +300,6 @@ function bindEvents() {
   });
 
   on("filters", renderAll);
-  on("saved", ({ id }) => {
-    $$(`[data-save="${CSS.escape(id || "")}"]`).forEach((b) => {
-      const isOn = saved.has(id);
-      b.setAttribute("aria-pressed", String(isOn));
-      b.classList.remove("pulse");
-      void b.offsetWidth;
-      b.classList.add("pulse");
-    });
-    if (!id) $$("[data-save]").forEach((b) => b.setAttribute("aria-pressed", String(saved.has(b.dataset.save))));
-  });
 }
 
 export function initDirectory() {

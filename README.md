@@ -1,32 +1,45 @@
-# Rabta — US professors with roots in Pakistan
+# Rabta — professors abroad with roots in Pakistan
 
-A single-page directory that helps Pakistani students find and contact US faculty who were born, raised or educated in Pakistan. Static files only: no server, no database, no build step for the site itself.
+A single-page directory that helps Pakistani students find and contact academics in the United States, United Kingdom, Canada, Germany, Australia and South Korea who were born, raised, educated or worked in Pakistan. Static files only: no server, no database, no build step for the site itself.
 
 Live site: https://ehsanmalik360.github.io/pakistani-academians-in-usa/
 
 ## What's on the page
 
-- **Night sky** — every professor is a point of light, clustered by field. Hover to see who they are, click to open them.
-- **Bridge** — a flow chart from the ten largest Pakistani institutions to the US states where their graduates teach, plus a "find your university" search.
-- **Map** — a tile map of US states shaded by number of professors; hover or tap a state for its top institutions and field mix.
-- **Directory** — search with highlighting, filters with live counts (field, Pakistani institution, state, type of connection, active faculty, email on profile), card and list views, sorting, and shareable links for any search.
-- **Professor panel** — full details, the source quote, a first-email writer with a 150-word meter, similar professors, and previous/next navigation (arrow keys work).
-- **Saved list** — bookmark professors, then download a CSV or copy them as text. Stored only in the visitor's browser.
+- **Night sky** — the hero shows every person as a point of light, grouped by the country they teach in (the default) or by field, with a toggle under the sky. Hover to see who they are, click to open them. Next to it, a search box and a Suggest a professor button.
+- **Country chips** — a row of country buttons under the Bridge and Map headings; both rows share one choice. Picking a country focuses the night sky, the bridge, the map and the directory on it, and is kept in shareable links (`?country=GB`).
+- **Bridge** — a flow chart from the ten largest Pakistani institutions to the countries where their graduates teach; with a country picked, to that country's states or regions. The number by each country or region is its full headcount (everyone there, whatever they studied), while the bands show only the alumni of the ten institutions. Plus a "find your university" search.
+- **Map** — with all countries, a world map where each country's outline is filled (darker means more people) with a line from Pakistan to each. Clicking or tapping a country (or its name) focuses the page on it. With one country picked, a heatmap of its real states, provinces or nations (Alaska and Hawaii in insets; regions too small to tap, such as Washington DC, get a dot); hover or tap one for its top institutions and field mix in the side panel.
+- **Directory** — search with highlighting, filters with live counts (country, field, Pakistani institution, state or region, role, type of connection, active faculty, email on profile, accepting PhD students), card and list views, sorting, and shareable links for any search.
+- **Accepting PhD students** — a label on the card and the panel for people whose own university profile says they are accepting PhD students (the "Accepting PhD Students" field on many UK and Australian research portals), with the date it was checked. See *Refreshing the PhD-student flags* below.
+- **Active research grant**: a label, a filter and a panel line listing up to three active grants the person leads (title, funder, end date, link to the public record), from NIH and NSF (US), UKRI (UK) and the Australian Research Council. See *Refreshing the grant labels* below.
+- **Recent papers**: a panel line with the person's three latest papers (title, journal, year, link), from OpenAlex. Paper titles are searchable too. See *Refreshing the publications* below.
+- **Alumni widget**: a small card a Pakistani university can embed on its own website, showing how many of its graduates teach abroad (or in one country), five of them (a different five each day) and a link to the full list on Rabta. "Show your alumni on your website" (under the bridge chart, and next to the result count when the directory is filtered to one university) opens a side panel with a live preview and the code to copy. See *The alumni widget* below.
+- **Professor panel** — full details, the source quote, similar people, and previous/next navigation (arrow keys work).
 - Light and dark themes, keyboard shortcuts (`/` to search, `Esc` to close), reduced-motion support, and mobile layouts.
 
 ## Files
 
 - `index.html` — page structure and the form-link settings
-- `assets/css/main.css` — all styles and design tokens
+- `widget.html`: the embeddable alumni widget, which reads `widget/data/<university>.json`
+- `assets/js/embed.js`: the "Show your alumni on your website" dialog
+- `assets/css/main.css` — base styles, design tokens, the hero and the night sky
 - `assets/js/main.js` — starts everything up; theme, navigation, hero search, footer
-- `assets/js/store.js` — data preparation, filter state, URL syncing, saved list
-- `assets/js/viz.js` — night sky, numbers, bridge chart and tile map
+- `assets/js/store.js` — data preparation, filter state, URL syncing
+- `assets/js/viz.js` — night sky, numbers, country chips, bridge chart, world map and region heatmaps
 - `assets/js/directory.js` — filters and results
-- `assets/js/panel.js` — professor details, email writer and saved list panel
+- `assets/js/panel.js` — professor details panel
 - `assets/js/forms.js` — the suggest-a-professor and correction/removal form, which sends to your email
 - `assets/js/utils.js` — small shared helpers
-- `data.js` — the list of professors, generated from the master sheet by `scripts/build_data.py`
+- `assets/js/world.js` — the world map's country outlines, as SVG paths generated by `scripts/build_world.py`
+- `assets/js/regions/*.js` — each country's state or province outlines, generated by `scripts/build_regions.py` and loaded only when that country is opened
+- `data.js` — the list of people, generated from the master sheet by `scripts/build_data.py`
 - `scripts/build_data.py` — turns the master sheet into `data.js`, keeping only student-facing columns
+- `supervision.js` — who is accepting PhD students according to their university profile, generated by `scripts/build_supervision.py`
+- `grants.js`: who leads an active research grant according to public grant records, generated by `scripts/build_grants.py`
+- `publications.js`: each person's latest papers from OpenAlex, generated by `scripts/build_publications.py`
+- `scripts/build_world.py` — turns Natural Earth's public-domain 1:110m country outlines into `assets/js/world.js` (only needed to change the map's crop or detail, or to add a country): `python scripts/build_world.py ne_110m_admin_0_countries.geojson` (needs `shapely`). Pakistan is drawn as on its official political map, with the whole of Jammu and Kashmir, including Ladakh, as part of Pakistan (`KASHMIR_CUT` in the script)
+- `scripts/build_regions.py` — turns Natural Earth's public-domain 1:10m states and provinces into `assets/js/regions/`: `python scripts/build_regions.py ne_10m_admin_1_states_provinces.geojson` (needs `shapely`)
 - `scripts/curated.json` — hand-written wording for some professors; it overrides the generated entry with the same name
 
 ## Before you publish
@@ -61,35 +74,57 @@ Requires Python 3.10+ and `pip install openpyxl`.
 2. Run `python scripts/build_data.py` (or pass a path: `python scripts/build_data.py path/to/file.xlsx`).
 3. Check the summary it prints, then commit and push `data.js` and `index.html`. The script stamps a version on `data.js` in `index.html` so visitors don't see a cached old list.
 
-What the script does with each row of the `Professors` tab:
+The script reads one tab per country, set in `TABS` at the top of the script: `Professors` (United States), `Professors UK`, `Professors Canada`, `Professors Germany`, `Professors Australia` and `Professors Korea`. All tabs use the same columns. To add a country, add its tab to `TABS`, its regions to `REGIONS`, and the same country to `COUNTRIES` in `assets/js/store.js`, and its region codes to `REGION_CODES` and where its line lands and its name goes to `PLACES` in `assets/js/viz.js`, then add it to `COUNTRIES` in `scripts/build_world.py` and rerun that script so the map has its shape, and add its projection to `ALBERS` in `scripts/build_regions.py` and rerun that one for its regions. The world map covers North America to Australia; a country outside that needs a wider crop there too. A "Professors …" tab that isn't in `TABS` is skipped with a warning.
+
+What the script does with each row:
 
 - Keeps name, university, department, title, research area, status and faculty profile link, plus the evidence source link (shown as "Source").
 - Maps the specific field to one of: Medicine and public health, Computer science, Engineering, Natural sciences and mathematics, Economics and finance, Business and management, Education, Law, Humanities and social sciences.
 - Reads the Pakistani institutions out of the evidence quote. These drive the "Where do you study?" tiles. To recognise a new institution or spelling, add a line to `INSTITUTIONS` in the script.
-- Writes a short "Connection to Pakistan" line (born in, grew up in, originally from, studied at), based on the link type and evidence.
-- Adds the field as listed, the link type, a cleaned quote from the public source (research notes removed), the US state (from the `Coverage` tab, with `STATE_OVERRIDES` for names it doesn't list), whether the profile publishes an email (yes/no only), and a stable id used in shareable links.
-- Records how many universities the `Coverage` tab checked, shown in the "About" section.
+- Writes a short "Connection to Pakistan" line (born in, grew up in, originally from, studied at, worked at), based on the link type and evidence.
+- Adds the field as listed, the link type, a cleaned quote from the public source (research notes removed), the country, the US state or other region (from the `Coverage` tab, with `STATE_OVERRIDES` and `REGION_OVERRIDES` for universities it doesn't list), whether the profile publishes an email (yes/no only), and a stable id used in shareable links. US tab rows are read first, so existing shareable links keep working.
+- Sorts each person into a role from their title: **professor** (any professor rank, reader, chair), **lecturer** (lecturers, instructors, teaching staff) or **researcher** (postdocs, research fellows and associates, *wissenschaftliche Mitarbeiter*). A Korean "research professor" counts as a researcher. The rules are `PROFESSOR`, `LECTURER` and `RESEARCHER` in the script.
+- Records how many universities the `Coverage` tab checked in each country.
 - Drops emails, evidence quotes, notes, wave and date columns, and strips anything that looks like an email address.
-- Skips rows whose link type is `institutional`, names in `EXCLUDED`, and duplicates of the same person.
+- Keeps `institutional` rows only when the evidence says they held a post in Pakistan (a job title such as lecturer, professor, scientist or head of department next to a Pakistani place or institution). These get the link type `worked` and the Pakistani institutions go in `w`, not in the alma mater list. Institutional rows that rest on publications, co-authorship, or visiting, honorary, adjunct or advisory roles are skipped. Nobody is included because of their name alone.
+- Skips rows without a faculty profile link, rows whose evidence source isn't a web link (for example "OpenAlex; ORCID"), names in `EXCLUDED`, and duplicates of the same person. Duplicate checks ignore dots and middle initials ("Tahir R. Andrabi" = "Tahir Andrabi") unless both names carry different initials, and only match at the same university. The same name in two countries counts as one person only when both rows have the same profile link. "Worked in Pakistan" rows are read last, so a stronger listing of the same person wins. When a duplicate spelling is dropped, its link id goes in `DIRECTORY_META.aliases`, so older share links still open the right person.
+- Sorts each person into one of nine broad fields (`CATEGORIES` in the script), from the field as listed, then the department, then the research interests. Anyone no rule matches is filed under Humanities and social sciences and named at the end of the build output, so add a keyword for them.
+- Prints a summary per country, including any universities it couldn't place in a region. Add those to `REGION_OVERRIDES` if you know where they are.
 
-To change one professor's wording permanently, edit or add their entry in `scripts/curated.json` (same field names as `data.js`) and re-run the script. To remove someone, add their name to `EXCLUDED` in the script and re-run it.
+To change one US professor's wording permanently, edit or add their entry in `scripts/curated.json` (same field names as `data.js`) and re-run the script. To remove someone, add their name to `EXCLUDED` in the script and re-run it.
 
 ## Left out of this version
 
-Rows whose Pakistan link type is `institutional` (they taught or worked in Pakistan but weren't born, raised or educated there) are skipped automatically. These were also left out by name because their connection pre-dated Pakistan, related to East Pakistan, or rested on a weak source. Add them back only if a stronger public source turns up, or if they ask to be listed:
+These were left out by name because their connection pre-dated Pakistan, related to East Pakistan, or rested on a weak source. Add them back only if a stronger public source turns up, or if they ask to be listed:
 
-- Tahir Andrabi (Pomona College), institutional link only
-- Khurram Afridi (Cornell), institutional link only
 - Nilendra G. Deshpande (University of Oregon), born in Karachi in 1938, before Partition
 - M. Shahid Alam (Northeastern), born in Dhaka, East Pakistan
 - Niloufer Siddiqui (University at Albany), source was a podcast listing page
 
+## Refreshing the PhD-student flags
 
+Run `python scripts/build_supervision.py` after updating `data.js`, and again every month or two. It opens each person's faculty profile (every country except the US, where profiles almost never have the field; add `--all` to include it) and looks for an explicit, positive statement: "Accepting PhD Students" on Pure research portals, or "available to supervise" on several Australian profile systems. Then, for UK and Australian universities, it finds the university's research portal (from profile links already on it, or by trying the usual host names such as `research.` and `pure.`), reads the portal's published sitemap of staff pages, and checks the page whose name matches anyone listed with a different profile. When two portal pages share a name it skips the person rather than guess. Every request follows the site's robots.txt, including its crawl delay, so a full run takes a while. It writes `supervision.js` with today's date (and, for flags found on a portal, the page's link, which the panel shows) and stamps its version in `index.html`. Someone drops off the list as soon as their profile stops saying it.
 
+The label means the academic is open to supervising, not that a funded place exists, so the site tells students to ask about funding. If the script warns that every profile on a site matched, check that site by hand: the words may be in its page layout rather than set per person.
 
+## Refreshing the grant labels
 
+Run `python scripts/build_grants.py` after updating `data.js`, and again every month or two, since grants end. It looks each person up in NIH RePORTER and NSF Awards (US), UKRI Gateway to Research (UK) and the ARC Data Portal (Australia). A grant counts only if the person is its principal investigator (a named chief investigator for ARC, a fellow for UKRI), it is held at the university we list them at, and its end date hasn't passed. It writes `grants.js` and stamps its version in `index.html`; add `--review` to print every match so you can check them. NIH asks for at most one request a second, so a full run takes about half an hour.
 
+Canada and Germany aren't covered: their funders (NSERC, DFG) don't offer a lookup by name. Grants held through an affiliated hospital or institute under a different name are missed, so a missing label doesn't mean someone has no funding. The label says nothing about open places, and the panel tells students to ask.
 
+## Refreshing the publications
 
+Run `python scripts/build_publications.py` after updating `data.js`, and again every month or so. It needs a free OpenAlex API key (make an account at openalex.org, then Settings, API key), in the `OPENALEX_API_KEY` environment variable or in a file called `.openalex_key` in your home folder. Never put the key in the repository. A full run takes about half an hour and uses about a third of the key's free daily allowance.
 
+OpenAlex sometimes merges two people with the same name, or splits one person in two, so the script would rather show nothing than someone else's papers. A person gets papers only if OpenAlex has an author with their name who has been at their university in the last six years, there's no second strong candidate, and that author's research topics fit the field and interests we list. Even then, only papers that name both the author and the university are shown. Add `--sample 100` to print a fixed sample of 100 people for checking by hand without writing anything. About 4 in 10 people get no papers (clinical and teaching staff often publish little, and some names are too common to match safely), so a missing list proves nothing.
 
+## The alumni widget
+
+`widget.html?school=<slug>` shows one Pakistani institution's alumni. Optional parameters: `country=US` (or GB, CA, AU, DE, KR) for one country, and `theme=dark` or `theme=auto`. Universities get the code from the "Show your alumni on your website" dialog, which sizes the frame to the content; it's an ordinary `<iframe>`, so it needs no script on their side and nothing to update.
+
+The widget doesn't load `data.js` (575 KB compressed). It reads a small per-institution file from `widget/data/`, plus `widget/data/index.json` for the list of institutions and their slugs. `scripts/build_data.py` regenerates these whenever it writes `data.js`; if you edit `data.js` by hand, run `python scripts/build_widget.py`. A slug changes only if an institution's name changes, which would break embeds that use the old one.
+
+## After changing CSS or JavaScript
+
+Run `python scripts/stamp_assets.py` before publishing. It stamps `main.css`, `main.js` and every module (through an import map in `index.html`) with a hash of its content, so returning visitors always get the current files instead of a cached mix of old and new. `scripts/build_data.py` runs it automatically.

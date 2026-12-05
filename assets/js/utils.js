@@ -35,12 +35,13 @@ export const shortSchool = (s) => s.replace(/,\s*[^,]+$/, "").replace(/\s*\(camp
 export function highlight(text, words) {
   const safe = esc(text);
   if (!words.length) return safe;
+  // Mark what the search matched: the start of a word, or the whole word for short ones ("AI").
   const pattern = words
     .filter((w) => w.length > 1)
-    .map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (w.length <= 3 ? "(?![\\p{L}\\p{N}])" : ""))
     .join("|");
   if (!pattern) return safe;
-  return safe.replace(new RegExp(`(${pattern})`, "gi"), "<mark>$1</mark>");
+  return safe.replace(new RegExp("(?<![\\p{L}\\p{N}])(" + pattern + ")", "giu"), "<mark>$1</mark>");
 }
 
 let toastTimer;
@@ -116,11 +117,11 @@ export function animateNumber(el, to, duration = 1400) {
 export const ICONS = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-  bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
   external: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
 };
 

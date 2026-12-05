@@ -9,11 +9,13 @@ it as master.xlsx in the project root (it is git-ignored), or pass its path.
 Only student-facing columns are written. Emails, email sources, evidence quotes,
 notes and working columns never leave the master sheet.
 
-Entries in scripts/curated.json (hand-edited wording) override generated ones,
+Reads every "Professors" tab listed in TABS (one per country). Entries in
+scripts/curated.json (hand-edited wording) override generated US ones,
 matched by name. Names in EXCLUDED are skipped.
 """
 
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -33,8 +35,6 @@ INDEX = ROOT / "index.html"
 # Connection to Pakistan was institutional only, pre-dated Pakistan, related to
 # East Pakistan, or rested on a weak source. See README.
 EXCLUDED = {
-    "Tahir Andrabi",
-    "Khurram Afridi",
     "Nilendra G. Deshpande",
     "Nilendra Deshpande",
     "M. Shahid Alam",
@@ -63,7 +63,7 @@ INSTITUTIONS = [
     (r"national\s+textile\s+university", "National Textile University, Faisalabad"),
     (r"capital\s+university\s+of\s+science", "Capital University of Science and Technology, Islamabad"),
     (r"preston\s+university", "Preston University"),
-    (r"the\s+university\s+of\s+faisalabad", "The University of Faisalabad"),
+    (r"(the\s+)?university\s+of\s+faisalabad","The University of Faisalabad"),
     (r"nishtar", "Nishtar Medical University, Multan"),
     (r"army\s+medical\s+college", "Army Medical College, Rawalpindi"),
     (r"rawalpindi\s+medical", "Rawalpindi Medical College"),
@@ -84,14 +84,14 @@ INSTITUTIONS = [
     (r"karachi\s+medical\s+(and|&)\s+dental", "Karachi Medical and Dental College"),
     (r"de['’]?\s*montmorency", "de'Montmorency College of Dentistry, Lahore"),
     (r"lahore\s+medical\s+(and|&)\s+dental", "Lahore Medical and Dental College"),
-    (r"\bcmh\b[^.;]{0,30}medical|combined\s+military\s+hospital", "CMH Lahore Medical College"),
+    (r"\bc\.\s*m\.\s*h\.\s[^.;]{0,30}medical|\bcmh\b[^.;]{0,30}medical|combined\s+military\s+hospital", "CMH Lahore Medical College"),
     (r"foundation\s+university", "Foundation University, Islamabad"),
     (r"riphah", "Riphah International University, Islamabad"),
     (r"hamdard", "Hamdard University, Karachi"),
     (r"university\s+of\s+health\s+sciences", "University of Health Sciences, Lahore"),
     (r"college\s+of\s+physicians\s+(and|&)\s+surgeons\s+pakistan|\bcpsp\b", "College of Physicians and Surgeons Pakistan"),
     (r"\bned\b|n\.\s*e\.\s*d\.", "NED University, Karachi"),
-    (r"\bnust\b|national\s+university\s+of\s+sciences|college\s+of\s+e\s*&\s*me|military\s+college\s+of\s+signals|\bpnec\b", "NUST, Islamabad"),
+    (r"\bnust\b|national\s+university\s+of\s+sciences?\s*(and|&)\s*technology|national\s+university\s+of\s+sciences|college\s+of\s+e\s*&\s*me|military\s+college\s+of\s+signals|\bpnec\b", "NUST, Islamabad"),
     (r"\bnuces\b|\bfast\b[^.;]{0,25}(university|national|nu\b|lahore|karachi|islamabad|peshawar)|national\s+university\s+of\s+computer", "FAST-NUCES"),
     (r"\blums\b|lahore\s+university\s+of\s+management", "LUMS, Lahore"),
     (r"ghulam\s+ishaq|\bgiki\b|\bgik\b", "GIK Institute, Topi"),
@@ -107,18 +107,18 @@ INSTITUTIONS = [
     (r"(university\s+of\s+engineering\s*(and|&)\s*technology|\buet\b)[^.;]{0,40}peshawar|peshawar[^.;]{0,25}(uet|university\s+of\s+engineering)", "UET Peshawar"),
     (r"(university\s+of\s+engineering\s*(and|&)\s*technology|\buet\b)[^.;]{0,40}lahore|lahore[^.;]{0,25}(uet|university\s+of\s+engineering)|west\s+pakistan\s+university\s+of\s+engineering|university\s+of\s+engineering[^.;]{0,20}lahore", "UET Lahore"),
     (r"university\s+of\s+engineering\s*(and|&)\s*technology|\buet\b", "UET (campus not stated)"),
-    (r"quaid-?\s*[ei]-?\s*azam\s+university|\bqau\b", "Quaid-i-Azam University, Islamabad"),
+    (r"quaid-?\s*[ei]-?\s*azam\s+university|\bqau\b|\bq\.\s*a\.\s+university","Quaid-i-Azam University, Islamabad"),
     (r"university\s+of\s+(the\s+)?punjab|punjab\s+university|\bpu\b[^.;]{0,10}lahore|(university\s+of\s+(the\s+)?panjab|panjab\s+university)[^.;]{0,15}(lahore|pakistan)", "University of the Punjab, Lahore"),
     (r"university\s+of\s+karachi|karachi\s+university", "University of Karachi"),
-    (r"university\s+of\s+peshawar|peshawar\s+university|islamia\s+college[^.;]{0,15}peshawar", "University of Peshawar"),
+    (r"university\s+of\s+peshawar|peshawar\s+university|(?<!agriculture )(?<!agricultural )\buniversity\s+peshawar\b|islamia\s+college[^.;]{0,15}peshawar", "University of Peshawar"),
     (r"university\s+of\s+sindh|sindh\s+university", "University of Sindh, Jamshoro"),
     (r"university\s+of\s+balochistan|balochistan\s+university", "University of Balochistan, Quetta"),
-    (r"(university\s+of\s+agriculture|agricultural\s+university)[^.;]{0,25}(faisalabad|pakistan)|faisalabad[^.;]{0,10}agricultur|\buaf\b", "University of Agriculture, Faisalabad"),
+    (r"(university\s+of\s+agriculture|agricultural\s+university)[^.;]{0,25}(faisalabad|pakistan)|faisalabad[^.;]{0,10}agricultur|\buaf\b|punjab\s+agricultural\s+college","University of Agriculture, Faisalabad"),
     (r"pir\s+mehr\s+ali\s+shah|arid\s+agriculture", "PMAS Arid Agriculture University, Rawalpindi"),
     (r"sindh\s+agricultur", "Sindh Agriculture University, Tandojam"),
     (r"bahauddin\s+zakariya|\bbzu\b", "Bahauddin Zakariya University, Multan"),
     (r"islamia\s+university[^.;]{0,15}bahawalpur", "Islamia University of Bahawalpur"),
-    (r"international\s+islamic\s+university", "International Islamic University, Islamabad"),
+    (r"international\s+islamic\s+university|\biiui\b","International Islamic University, Islamabad"),
     (r"government\s+college\s+university[^.;]{0,15}faisalabad|gc\s*university[^.;]{0,15}faisalabad", "Government College University, Faisalabad"),
     (r"(government|govt\.?)\s+college[^.;]{0,30}lahore|gc\s*,?\s*university|\bgcu\b", "Government College, Lahore"),
     (r"forman", "Forman Christian College, Lahore"),
@@ -149,6 +149,25 @@ INSTITUTIONS = [
     (r"virtual\s+university", "Virtual University of Pakistan"),
     (r"iqra\s+university", "Iqra University, Karachi"),
     (r"st\.?\s+patrick", "St. Patrick's, Karachi"),
+    (r"information\s+technology\s+university|\bitu\b[^.;]{0,15}lahore", "Information Technology University, Lahore"),
+    (r"mirpur\s+university\s+of\s+science|\bmust\b[^.;]{0,15}mirpur", "Mirpur University of Science and Technology"),
+    (r"superior\s+(university|college)", "Superior University, Lahore"),
+    (r"university\s+of\s+okara", "University of Okara"),
+    (r"institute\s+of\s+management\s+sciences?[^.;]{0,15}peshawar|imsciences", "Institute of Management Sciences, Peshawar"),
+    (r"city\s+university\s+of\s+science", "City University of Science and IT, Peshawar"),
+    (r"shah\s+abdul\s+latif", "Shah Abdul Latif University, Khairpur"),
+    (r"university\s+of\s+swat", "University of Swat"),
+    (r"federal\s+urdu", "Federal Urdu University, Karachi"),
+    (r"national\s+university\s+of\s+modern\s+languages|\bnuml\b", "NUML, Islamabad"),
+    (r"mo?hamm?ad\s+ali\s+jinnah\s+university|\bmaju\b", "Mohammad Ali Jinnah University, Karachi"),
+    (r"university\s+of\s+sialkot", "University of Sialkot"),
+    (r"university\s+of\s+south\s+asia", "University of South Asia, Lahore"),
+    (r"\bisra\s+university", "Isra University, Hyderabad"),
+    (r"beaconhouse\s+national", "Beaconhouse National University, Lahore"),
+    (r"institute\s+of\s+business\s+management|\biobm\b", "IoBM, Karachi"),
+    (r"karachi\s+institute\s+of\s+economics|\bkiet\b", "KIET, Karachi"),
+    (r"khawaja\s+muhammad\s+safdar", "Khawaja Muhammad Safdar Medical College, Sialkot"),
+    (r"wah\s+medical", "Wah Medical College"),
 ]
 INSTITUTIONS = [(re.compile(p, re.I), name) for p, name in INSTITUTIONS]
 
@@ -161,25 +180,37 @@ CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Peshawar", "Quetta",
 CATEGORIES = [
     ("Law", r"\blaw\b|legal|jurisprud"),
     ("Medicine and public health",
-     r"medic|health|clinic|surg|cardio|neuro|oncol|psychiat|pediatr|paediatr|patho|radiol|anesth|nurs|pharm|dent|epidem|"
+     r"medic|health|clinic|surg|cardio|neuro(?!morphic)|oncol|psychiat|pediatr|paediatr|patho|radiol|anesth|nurs|pharm|\bdent|epidem|"
      r"nephro|gastro|hepat|pulmon|immun|endocrin|dermat|ophthal|urolog|obstet|gynec|hemat|infectious|geriat|rheumat|"
-     r"emergency|critical care|hospital|transplant|orthop|otolaryng|sonograph|biostat|nutrition|physical therapy|"
-     r"kinesiol|rehab|veterin|optom|allerg|genetic counsel|sleep|pain|vascular|physician|biomedical sciences|"
+     r"emergency medicine|critical care|hospital(?!ity)|transplant|orthop|otolaryng|sonograph|biostat|nutrition|physical therapy|"
+     r"kinesiol|rehab|veterin|optom|allerg|genetic counsel|sleep|\bpain\b|vascular|physician|biomedical sciences|"
      r"molecular medicine|cancer|virol|microbiol|physiol|anatom|pharmacol|toxicol"),
-    ("Computer science", r"computer|comput|software|data science|artificial intel|\bai\b|machine learning|cyber|informat|information (systems|science|technology)|robotic"),
-    ("Engineering", r"engineer|electrical|mechanical|civil|chemical eng|aerospace|materials|industrial|petroleum|nuclear|structural|environmental eng|photonic|semiconductor|architect"),
+    ("Computer science", r"computer|comput|software|data science|data analytic|big data|artificial intel|\bai\b|machine learning|"
+                         r"deep learning|cyber|informat|information (systems|science|technology)|robotic|game (programming|development)|"
+                         r"distributed systems|cryptograph|immersive technolog"),
+    # Physics stays a natural science even when it is about optics or solar cells.
+    ("Natural sciences and mathematics", r"^(?!.*engineer).*\b(physics|chemistry)\b"),
+    ("Engineering", r"engineer|electrical|electronic|mechanical|civil|chemical eng|aerospace|materials|industrial|petroleum|nuclear|"
+                    r"structural|environmental eng|photonic|semiconductor|architect|wireless|antenna|electromagnet|telecom|"
+                    r"microwave|\brf\b|communication (networks|systems|engineering)|signal processing|\b[56]g\b|laser|optic|"
+                    r"photovolt|solar|nanotech|nanosci|manufactur|textile|transport|mechatron|automation|power systems|"
+                    r"renewable energy|\bmri\b|imaging technolog|memristive|neuromorphic|drone|\buav"),
     ("Business and management", r"business|management|marketing|accounting|supply chain|operations|entrepreneur|organizational|strategy|hospitality|logistics|real estate|\bmba\b"),
     ("Economics and finance", r"econom|financ|actuar|bank"),
     ("Humanities and social sciences",
      r"politic|sociolog|anthropolog|psycholog|histor|philosoph|religio|theolog|international relations|international affairs|"
      r"public policy|social work|social science|linguist|literat|english|journalis|communication|media|\bart\b|arts\b|music|"
-     r"film|gender|ethnic|islamic|asian|south asia|global studies|humanities|criminal|geography|urban|languages?"),
+     r"film|gender|ethnic|islamic|asian|south asia|global studies|humanities|criminal|criminolog|geography|urban|languages?|"
+     r"design|fashion|creative writing|writing|rhetoric|war studies|strategic studies|defen[cs]e studies|government|"
+     r"human rights|peace|conflict|intercultural|missiolog|nonprofit|philanthrop|planning|organi[sz]ational|methodolog|"
+     r"psychotherap|international development|(?<!education )polic(y|ies)"),
     ("Natural sciences and mathematics",
      r"physics|chemistry|biolog|mathemat|statist|geolog|earth|astronom|ecology|botan|zoolog|biochem|neuroscience|"
-     r"genetic|genomic|horticult|agricultur|plant|soil|environment|atmospher|ocean|marine|food science|entomol|forestry|natural science|science"),
+     r"genetic|genomic|biotechnol|biomanufactur|horticult|agricultur|plant|soil|environment|atmospher|ocean|marine|food science|entomol|forestry|natural science|science"),
     ("Education", r"educat|teaching|curriculum|pedagog|literacy|counsel"),
-    ("Humanities and social sciences", r".*"),
 ]
+# Nobody falls here silently: the build lists everyone no rule matched, so they can be checked.
+FALLBACK_CATEGORY = "Humanities and social sciences"
 CATEGORIES = [(name, re.compile(p, re.I)) for name, p in CATEGORIES]
 LEGACY_CATEGORY = {"Natural sciences": "Natural sciences and mathematics"}
 
@@ -192,6 +223,8 @@ def clean(v):
     if v is None:
         return ""
     s = EMAIL.sub("", str(v))
+    # No em dashes on the site: "Pediatrics — Neonatology" reads as "Pediatrics, Neonatology".
+    s = re.sub(r"\s*—\s*", lambda m: ", " if m.group(0).strip() != m.group(0) else "-", s)
     return re.sub(r"\s+", " ", s).strip(" ;,")
 
 
@@ -205,15 +238,17 @@ def institutions(text):
     return found
 
 
-def category(field, dept):
-    hay = field + " " + dept
-    for name, rx in CATEGORIES:
-        if rx.search(field):
-            return name
-    for name, rx in CATEGORIES[:-1]:
-        if rx.search(hay):
-            return name
-    return CATEGORIES[-1][0]
+UNCLASSIFIED = []  # people no rule matched, printed after the build
+
+
+def category(field, dept, research="", who=""):
+    """The broad field: from the field as listed, then with the department, then from the research interests."""
+    for text in (field, field + " " + dept, research):
+        for name, rx in CATEGORIES:
+            if text and rx.search(text):
+                return name
+    UNCLASSIFIED.append(who)
+    return FALLBACK_CATEGORY
 
 
 def status(raw, title):
@@ -225,6 +260,30 @@ def status(raw, title):
     if "adjunct" in s:
         return "adjunct"
     return "active"
+
+
+POSTDOC = re.compile(r"post-?\s*doc|postdoktorand", re.I)
+PROFESSOR = re.compile(r"professor|\bprof\b\.?|professur|\breader\b|\bchair\b|\bdean\b", re.I)
+LECTURER = re.compile(r"lecturer|instructor|teaching|tutor|lehrkraft|lehrbeauftrag|dozent|akademische[rn]?\s+(ober)?rat|"
+                      r"educator|faculty member|clinical (assistant|associate)\b", re.I)
+RESEARCHER = re.compile(r"research|wissenschaftlich|scientist|doctoral|ph\.?\s*d\.?\s+(student|candidate)|fellow\b|"
+                        r"group leader|gruppenleiter|investigator|mitarbeiter|scientific|academic staff|habilit", re.I)
+
+
+def role(title, country):
+    """professor | lecturer | researcher, from the title as listed."""
+    if POSTDOC.search(title):
+        return "researcher"
+    if PROFESSOR.search(title):
+        # A Korean "research professor" is a fixed-term research post, not a faculty chair.
+        if country == "KR" and re.search(r"research\s+professor", title, re.I):
+            return "researcher"
+        return "professor"
+    if LECTURER.search(title):
+        return "lecturer"
+    if RESEARCHER.search(title):
+        return "researcher"
+    return {"US": "professor", "DE": "researcher"}.get(country, "lecturer")
 
 
 PLACE = r"(" + "|".join(CITIES) + r"|Pakistan)\b"
@@ -244,8 +303,32 @@ def origin(evidence):
     return None
 
 
+# "Institutional" rows: listed only when the source shows they held a post in Pakistan.
+PK_PLACE = re.compile(r"pakistan|karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan|faisalabad|hyderabad", re.I)
+JOB = re.compile(r"\b(lecturer|professor|faculty|head of|dean|director|taught|teach(ing|es)?|worked|served|employ(ed|ment|ments)?|"
+                 r"chair(man|person)?|principal|instructor|research (officer|associate|fellow)|scientist|engineer|registrar|"
+                 r"consultant|physician|surgeon|resident|house officer|joined|appointed)\b", re.I)
+JOB_FIRM = re.compile(r"employ|lecturer|professor|faculty|taught|worked|served|head of", re.I)
+PUBLICATIONS = re.compile(r"publication|affiliation on|acknowledg|co-?author|openalex|scopus|doaj|dual affiliation", re.I)
+NOT_A_POST = re.compile(r"foreign (professor|faculty|expert)|visiting|external examiner|trustee|honorary|flag|no statement|judgment|"
+                        r"not found|unclear|could not", re.I)
+
+
+def worked_in_pakistan(evidence):
+    if NOT_A_POST.search(evidence) or not (PK_PLACE.search(evidence) or institutions(evidence)):
+        return False
+    if not JOB.search(evidence):
+        return False
+    return not PUBLICATIONS.search(evidence) or bool(JOB_FIRM.search(evidence))
+
+
 def connection(link_type, evidence, alma):
     t = link_type.lower()
+    if t == "worked":
+        if not alma:
+            return "Worked in Pakistan"
+        names = alma if len(alma) < 3 else alma[:2] + ["others"]
+        return "Worked at " + (names[0] if len(names) == 1 else "; ".join(names[:-1]) + " and " + names[-1])
     parts = []
     where = origin(evidence)
     if where:
@@ -261,6 +344,18 @@ def connection(link_type, evidence, alma):
     if not parts:
         parts.append("Pakistani origin, as stated in a public source")
     return "; ".join(parts)
+
+
+def name_key(name):
+    """Name for duplicate checks: lower case, without dots or middle initials ("Tahir R. Andrabi" = "Tahir Andrabi")."""
+    return " ".join(w for w in re.sub(r"[.,]", " ", name.lower()).split() if len(w) > 1)
+
+
+def initials_clash(a, b):
+    """True when both names carry middle initials and they differ ("Muhammad S. Khan" vs "Muhammad U. Khan")."""
+    ia = {w for w in re.sub(r"[.,]", " ", a.lower()).split() if len(w) == 1}
+    ib = {w for w in re.sub(r"[.,]", " ", b.lower()).split() if len(w) == 1}
+    return bool(ia and ib and ia != ib)
 
 
 def same_person(a, b):
@@ -315,17 +410,88 @@ META = re.compile(INTERNAL.pattern + r"|ruling|corroborat|project|\bper\b|\bpage
 NOTE_ASIDE = re.compile(INTERNAL.pattern + r"|\bpage\b|profile|\bper\b|listing|catalog|\bbio\b|biography|\bsource\b|\bsite\b", re.I)
 
 
+# One tab per country in the master sheet. The US tab keeps its original name.
+TABS = {
+    "Professors": "US",
+    "Professors UK": "GB",
+    "Professors Canada": "CA",
+    "Professors Germany": "DE",
+    "Professors Australia": "AU",
+    "Professors Korea": "KR",
+}
+
+# Regions outside the US: code -> names the Coverage tab (or a university's name) may use.
+# The first name is the one shown on the site.
+REGIONS = {
+    "GB": {
+        "GB-ENG": ["England"], "GB-SCT": ["Scotland"], "GB-WLS": ["Wales"], "GB-NIR": ["Northern Ireland"],
+    },
+    "CA": {
+        "CA-ON": ["Ontario"], "CA-QC": ["Quebec", "Québec"], "CA-BC": ["British Columbia"], "CA-AB": ["Alberta"],
+        "CA-MB": ["Manitoba"], "CA-SK": ["Saskatchewan"], "CA-NS": ["Nova Scotia"], "CA-NB": ["New Brunswick"],
+        "CA-NL": ["Newfoundland and Labrador", "Newfoundland"], "CA-PE": ["Prince Edward Island"],
+        "CA-NT": ["Northwest Territories"], "CA-YT": ["Yukon"], "CA-NU": ["Nunavut"],
+    },
+    "DE": {
+        "DE-BW": ["Baden-Württemberg", "Baden-Wuerttemberg"], "DE-BY": ["Bavaria", "Bayern"], "DE-BE": ["Berlin"],
+        "DE-BB": ["Brandenburg"], "DE-HB": ["Bremen"], "DE-HH": ["Hamburg"], "DE-HE": ["Hesse", "Hessen"],
+        "DE-MV": ["Mecklenburg-Vorpommern"], "DE-NI": ["Lower Saxony", "Niedersachsen"],
+        "DE-NW": ["North Rhine-Westphalia", "Nordrhein-Westfalen"], "DE-RP": ["Rhineland-Palatinate"],
+        "DE-SL": ["Saarland"], "DE-SN": ["Saxony", "Sachsen"], "DE-ST": ["Saxony-Anhalt"],
+        "DE-SH": ["Schleswig-Holstein"], "DE-TH": ["Thuringia", "Thüringen"],
+    },
+    "AU": {
+        "AU-NSW": ["New South Wales"], "AU-VIC": ["Victoria"], "AU-QLD": ["Queensland"],
+        "AU-WA": ["Western Australia"], "AU-SA": ["South Australia"], "AU-TAS": ["Tasmania"],
+        "AU-ACT": ["Australian Capital Territory", "Canberra"], "AU-NT": ["Northern Territory"],
+    },
+    "KR": {
+        "KR-SEL": ["Seoul"], "KR-BSN": ["Busan"], "KR-DGU": ["Daegu"], "KR-ICN": ["Incheon"], "KR-GWJ": ["Gwangju"],
+        "KR-DJN": ["Daejeon"], "KR-USN": ["Ulsan"], "KR-SJ": ["Sejong"], "KR-GG": ["Gyeonggi"], "KR-GW": ["Gangwon"],
+        "KR-CB": ["North Chungcheong"], "KR-CN": ["South Chungcheong"], "KR-JB": ["North Jeolla"],
+        "KR-JN": ["South Jeolla"], "KR-GB": ["North Gyeongsang"], "KR-GN": ["South Gyeongsang", "Gyeongsangnam-do"],
+        "KR-JJ": ["Jeju"],
+    },
+}
+REGION_LOOKUP = {co: {n.lower(): code for code, names in regions.items() for n in names} for co, regions in REGIONS.items()}
+# Universities whose region the Coverage tab doesn't give under the same name.
+REGION_OVERRIDES = [
+    (r"fairleigh dickinson.*vancouver", "CA-BC"),
+    (r"northeastern university.*toronto", "CA-ON"),
+    (r"^york university$", "CA-ON"),
+    (r"^university of new england$", "AU-NSW"),
+    (r"^torrens university", "AU-SA"),
+]
+
+
+def norm_region(raw):
+    return re.sub(r"\s+", " ", raw.replace("–", "-")).strip().lower()
+
+
+def region_code(country, raw):
+    if not raw:
+        return ""
+    if country == "US":
+        return state_code(raw)
+    return REGION_LOOKUP.get(country, {}).get(norm_region(raw), "")
+
+
 def load_coverage(path):
+    """University (lower case) -> region as written, plus how many universities were checked per country."""
     wb = openpyxl.load_workbook(path, read_only=True)
     if "Coverage" not in wb.sheetnames:
-        return {}, 0
-    states = {}
+        return {}, {}
+    regions, checked = {}, {}
     for r in list(wb["Coverage"].iter_rows(values_only=True))[1:]:
-        if r and r[0] and len(r) > 1 and r[1]:
-            code = state_code(clean(r[1]))
-            if code:
-                states[clean(r[0]).lower()] = code
-    return states, len(states)
+        if not r or not r[0] or len(r) < 2 or not r[1]:
+            continue
+        uni, raw = clean(r[0]).lower(), clean(r[1])
+        regions.setdefault(uni, raw)
+        for co in ["US", *REGIONS]:
+            if region_code(co, raw):
+                checked.setdefault(co, set()).add(uni)
+                break
+    return regions, {co: len(s) for co, s in checked.items()}
 
 
 def state_code(raw):
@@ -338,11 +504,28 @@ def state_code(raw):
     return ""
 
 
+def region(country, university, coverage):
+    if country == "US":
+        return us_state(university, coverage)
+    for pattern, code in REGION_OVERRIDES:
+        if code.startswith(country + "-") and re.search(pattern, university, re.I):
+            return code
+    code = region_code(country, coverage.get(university.lower(), ""))
+    if code:
+        return code
+    low = university.lower()
+    for name, c in sorted(REGION_LOOKUP.get(country, {}).items(), key=lambda x: -len(x[0])):
+        if re.search(r"\b" + re.escape(name) + r"\b", low):
+            return c
+    return ""
+
+
 def us_state(university, coverage):
     if university in STATE_OVERRIDES:
         return STATE_OVERRIDES[university]
-    if university.lower() in coverage:
-        return coverage[university.lower()]
+    code = state_code(coverage.get(university.lower(), ""))
+    if code:
+        return code
     if university.lower().startswith("uc ") or university.startswith("UC"):
         return "CA"
     for name in sorted(STATE_NAMES, key=len, reverse=True):
@@ -391,7 +574,7 @@ def source_quote(evidence):
 
 def link_type(raw):
     t = raw.lower()
-    for key in ("multiple", "born", "origin", "educated"):
+    for key in ("multiple", "born", "origin", "educated", "worked"):
         if key in t:
             return key
     return "educated"
@@ -407,25 +590,37 @@ def slug(name, university, taken):
 
 
 def load_rows(path):
+    """Every professor row, tagged with its country, US tab first so existing link ids never change."""
     wb = openpyxl.load_workbook(path, read_only=True)
-    ws = wb["Professors"]
-    it = ws.iter_rows(values_only=True)
-    header = [clean(h) for h in next(it)]
+    unknown = [t for t in wb.sheetnames if t.startswith("Professors") and t not in TABS]
+    if unknown:
+        print("Skipping tabs with no country set in TABS:", ", ".join(unknown))
     rows = []
-    for r in it:
-        if not any(c not in (None, "") for c in r):
+    for tab, country in TABS.items():
+        if tab not in wb.sheetnames:
             continue
-        rows.append(dict(zip(header, r)))
+        it = wb[tab].iter_rows(values_only=True)
+        header = [clean(h) for h in next(it)]
+        for r in it:
+            if not any(c not in (None, "") for c in r):
+                continue
+            row = dict(zip(header, r))
+            row["_country"] = country
+            rows.append(row)
     return rows
 
 
 def build(path):
     curated = {p["n"]: p for p in json.loads(CURATED.read_text(encoding="utf-8"))} if CURATED.exists() else {}
-    stats = {"rows": 0, "excluded_name": 0, "institutional": 0, "duplicate": 0, "no_profile": 0}
+    stats = {"rows": 0, "excluded_name": 0, "institutional": 0, "worked": 0, "duplicate": 0, "no_profile": 0, "no_source": 0}
     coverage, checked = load_coverage(path)
     people = []
     ids = set()
-    for row in load_rows(path):
+    aliases = {}
+    # Rows that only show someone worked in Pakistan go last, so a stronger listing of the same person wins.
+    rows = sorted(load_rows(path), key=lambda r: clean(r.get("Pakistan link type")).lower() == "institutional")
+    for row in rows:
+        country = row["_country"]
         stats["rows"] += 1
         name = clean(row.get("Name"))
         if not name:
@@ -435,49 +630,67 @@ def build(path):
             continue
         link_type_raw = clean(row.get("Pakistan link type"))
         if link_type_raw.lower() == "institutional":
-            stats["institutional"] += 1
-            continue
+            if not worked_in_pakistan(clean(row.get("Pakistan link evidence"))):
+                stats["institutional"] += 1
+                continue
+            link_type_raw = "worked"
         profile = clean(row.get("Faculty profile"))
         if not profile.startswith("http"):
             stats["no_profile"] += 1
+            continue
+        source = clean(row.get("Link evidence source"))
+        if not source.startswith("http"):
+            stats["no_source"] += 1
             continue
         title = clean(row.get("Title"))
         dept = clean(row.get("School / Department"))
         field = clean(row.get("Field"))
         evidence = clean(row.get("Pakistan link evidence"))
-        alma = institutions(evidence)
-        source = clean(row.get("Link evidence source"))
+        found = institutions(evidence)
+        worked = link_type_raw == "worked"
+        # For someone who worked in Pakistan, the institutions are where they worked, not where they studied.
+        alma = [] if worked else found
         entry = {
             "n": name,
             "u": clean(row.get("University")),
             "d": dept,
             "t": title,
-            "c": category(field, dept),
+            "c": category(field, dept, clean(row.get("Research area")), name),
             "r": clean(row.get("Research area")) or field,
-            "k": connection(link_type_raw, evidence, alma),
+            "k": connection(link_type_raw, evidence, found),
             "a": alma,
             "s": status(clean(row.get("Status")), title),
             "p": profile,
         }
         if source.startswith("http") and source != profile:
             entry["e"] = source
+        if worked:
+            entry["w"] = found
         extra = {
             "f": field,
             "l": link_type(link_type_raw),
             "q": source_quote(evidence),
-            "st": us_state(entry["u"], coverage),
+            "co": country,
+            "st": region(country, entry["u"], coverage),
+            "ro": role(title, country),
             "m": 1 if "@" in str(row.get("University email (as published)") or "") else 0,
         }
-        if name in curated:
+        if country == "US" and name in curated:
             cur = dict(curated[name])
             cur["c"] = LEGACY_CATEGORY.get(cur["c"], cur["c"])
             if "e" in entry and "e" not in cur:
                 cur["e"] = entry["e"]
             entry = cur
         entry.update(extra)
-        if any(p["n"] == name and same_person(p, entry) for p in people):
+        # Same name in another country: the same person only if it's the same profile page.
+        key = name_key(name)
+        twin = next((p for p in people if name_key(p["n"]) == key and not initials_clash(p["n"], name) and (same_person(p, entry) if p["co"] == country else p["p"] == entry["p"])), None)
+        if twin:
             stats["duplicate"] += 1
+            # Keep the dropped spelling's link working: older share links may point at it.
+            aliases[slug(name, entry["u"], set())] = twin["id"]
             continue
+        stats["worked"] += worked
         entry["id"] = slug(name, entry["u"], ids)
         people.append(entry)
 
@@ -485,19 +698,26 @@ def build(path):
     lines = [json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in people]
     header = (
         "// Student-facing directory data, generated by scripts/build_data.py from the master sheet.\n"
-        "// Fields: n = name, u = US university, d = department, t = title, c = field,\n"
+        "// Fields: n = name, u = university, d = department, t = title, c = field,\n"
         "// r = research area, k = connection to Pakistan (from a public source),\n"
         "// a = Pakistani institutions attended, s = status (active | emeritus | adjunct | visiting),\n"
         "// p = official or public profile link, e = source for the Pakistan connection (optional),\n"
-        "// f = field as listed, l = link type (born | origin | educated | multiple), q = quote from the source,\n"
-        "// st = US state, m = 1 if the faculty profile publishes an email, id = stable link id.\n"
+        "// f = field as listed, l = link type (born | origin | educated | multiple | worked), q = quote from the source,\n"
+        "// w = Pakistani institutions they worked at (only when l = worked),\n"
+        "// co = country (US | GB | CA | DE | AU | KR), st = US state or region code (e.g. CA-ON),\n"
+        "// ro = role (professor | lecturer | researcher), m = 1 if the faculty profile publishes an email,\n"
+        "// id = stable link id.\n"
         "// No emails here, by design. Re-run the script instead of editing by hand.\n\n"
     )
     updated = date.today().strftime("%B %Y")
     meta = {
         "updated": updated,
-        "universitiesChecked": checked,
+        "universitiesChecked": sum(checked.values()),
+        "checked": checked,
         "excludedInstitutional": stats["institutional"],
+        "regions": {code: names[0] for regions in REGIONS.values() for code, names in regions.items()},
+        # Links of duplicate spellings that were merged, pointing at the entry that was kept.
+        "aliases": {old: new for old, new in sorted(aliases.items()) if old not in ids and old != new},
     }
     body = (
         "window.DIRECTORY_UPDATED = " + json.dumps(updated) + ";\n"
@@ -511,18 +731,44 @@ def build(path):
     html = re.sub(r'src="data\.js(\?v=[^"]*)?"', f'src="data.js?v={version}"', html)
     INDEX.write_text(html, encoding="utf-8", newline="\n")
 
+    # Keep the alumni widget's per-university files in step with data.js.
+    spec = importlib.util.spec_from_file_location("build_widget", Path(__file__).with_name("build_widget.py"))
+    widget = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(widget)
+    widget.main()
+    spec = importlib.util.spec_from_file_location("stamp_assets", Path(__file__).with_name("stamp_assets.py"))
+    stamps = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stamps)
+    stamps.main()
+
     with_alma = sum(1 for p in people if p["a"])
     cats = {}
     for p in people:
         cats[p["c"]] = cats.get(p["c"], 0) + 1
     print(f"Read {stats['rows']} rows; wrote {len(people)} professors to {OUT.name}")
-    print(f"Skipped: {stats['institutional']} institutional-only, {stats['excluded_name']} excluded by name, "
-          f"{stats['duplicate']} duplicates, {stats['no_profile']} without a profile link")
+    print(f"Included {stats['worked']} 'institutional' rows as 'worked in Pakistan' (they held a post there)")
+    print(f"Skipped: {stats['institutional']} other institutional-only (publications, visiting or honorary roles), {stats['excluded_name']} excluded by name, "
+          f"{stats['duplicate']} duplicates, {stats['no_profile']} without a profile link, "
+          f"{stats['no_source']} without a public source link")
     print(f"{with_alma} have a recognised Pakistani institution")
-    print(f"{sum(1 for p in people if p['st'])} have a US state; {sum(1 for p in people if p['q'])} have a source quote; "
+    print(f"{sum(1 for p in people if p['st'])} have a state or region; {sum(1 for p in people if p['q'])} have a source quote; "
           f"{sum(p['m'] for p in people)} have an email on their profile")
+    print("By country:")
+    for co in TABS.values():
+        group = [p for p in people if p["co"] == co]
+        if not group:
+            continue
+        roles = {r: sum(1 for p in group if p["ro"] == r) for r in ("professor", "lecturer", "researcher")}
+        print(f"  {co}  {len(group):5d}  region {sum(1 for p in group if p['st']):4d}  "
+              f"institution {sum(1 for p in group if p['a']):4d}  roles {roles}  checked {checked.get(co, 0)}")
+        missing = sorted({p["u"] for p in group if not p["st"]})
+        if missing:
+            print(f"      no region: {'; '.join(missing[:12])}{' …' if len(missing) > 12 else ''}")
+    print("By field:")
     for c, n in sorted(cats.items(), key=lambda x: -x[1]):
         print(f"  {n:5d}  {c}")
+    if UNCLASSIFIED:
+        print(f"No field rule matched {len(UNCLASSIFIED)}, filed under {FALLBACK_CATEGORY}; check them: {'; '.join(UNCLASSIFIED)}")
 
 
 if __name__ == "__main__":

@@ -2,3 +2,5 @@
 *.xlsx
 *.csv
 __pycache__/
+# API keys
+.openalex_key

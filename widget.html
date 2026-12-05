@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Alumni teaching abroad | Rabta</title>
+<!--
+  Rabta alumni widget, made to be embedded on a Pakistani university's own website:
+    <iframe src="https://<site>/widget.html?school=nust" ...></iframe>
+  Parameters:
+    school   the institution's slug, from widget/data/index.json (required)
+    country  only alumni in one country: US, GB, CA, AU, DE or KR (optional)
+    theme    light (default), dark or auto (follows the visitor's setting)
+  It reads widget/data/<school>.json, written by scripts/build_widget.py.
+-->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FFFDF7; --ink: #15201B; --ink-2: #34413A; --muted: #66726B; --rule: #E6DFCF;
+    --accent: #0D5C3D; --accent-soft: #DCEADF; --brass: #9A6C17; --brass-soft: #F3E6C7;
+  }
+  :root[data-theme="dark"] {
+    --paper: #15201B; --ink: #E6EDE8; --ink-2: #C3CEC7; --muted: #8E9C94; --rule: #2B3832;
+    --accent: #5BC796; --accent-soft: #183126; --brass: #E0B158; --brass-soft: #2D2614;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] {
+      --paper: #15201B; --ink: #E6EDE8; --ink-2: #C3CEC7; --muted: #8E9C94; --rule: #2B3832;
+      --accent: #5BC796; --accent-soft: #183126; --brass: #E0B158; --brass-soft: #2D2614;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow-x: hidden; }
+  body { font: 15px/1.45 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .card {
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 14px;
+    padding: 1.15rem 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.9rem; min-height: 100vh;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.8rem; text-decoration: none; color: var(--ink); }
+  .brand svg { width: 18px; height: 18px; }
+  h1 { font: 600 1.32rem/1.15 Fraunces, Georgia, serif; letter-spacing: -0.015em; }
+  .count { display: flex; align-items: baseline; gap: 0.55rem; margin-top: 0.45rem; }
+  .count strong { font: 600 2.2rem/1 Fraunces, Georgia, serif; color: var(--accent); letter-spacing: -0.02em; }
+  .count span { color: var(--ink-2); font-size: 0.9rem; }
+  .people { list-style: none; display: grid; border-top: 1px solid var(--rule); }
+  .people li { border-bottom: 1px solid var(--rule); }
+  .people a { display: grid; grid-template-columns: 2rem 1fr; gap: 0.7rem; align-items: center; padding: 0.55rem 0.1rem; text-decoration: none; }
+  .people a:hover .name, .people a:focus-visible .name { color: var(--accent); }
+  .avatar {
+    width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+    font: 600 0.72rem/1 "IBM Plex Sans", sans-serif; background: var(--accent-soft); color: var(--accent);
+  }
+  .people a > span:last-child { min-width: 0; }
+  .name { font-weight: 600; font-size: 0.9rem; display: block; transition: color 0.15s; }
+  .meta { display: block; font-size: 0.79rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .foot { margin-top: auto; padding-top: 0.15rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .brand { color: var(--muted); font-weight: 500; }
+  .all { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.88rem; color: var(--accent); text-decoration: none; }
+  .all:hover, .all:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  .empty { color: var(--ink-2); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main class="card" id="card" aria-live="polite"><p class="empty">Loading…</p></main>
+<script>
+(function () {
+  const COUNTRIES = { US: "United States", GB: "United Kingdom", CA: "Canada", DE: "Germany", AU: "Australia", KR: "South Korea" };
+  const IN = { US: "the US", GB: "the UK", CA: "Canada", DE: "Germany", AU: "Australia", KR: "South Korea" };
+  const SHOW = 5;
+  const q = new URLSearchParams(location.search);
+  const slug = (q.get("school") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  const only = (q.get("country") || "").toUpperCase();
+  const theme = q.get("theme");
+  document.documentElement.dataset.theme = theme === "dark" || theme === "auto" ? theme : "light";
+
+  const card = document.getElementById("card");
+  const site = new URL(".", location.href).href;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const initials = (n) => n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0A1611"/><circle cx="22" cy="38" r="5" fill="#5BC796"/><circle cx="44" cy="24" r="5" fill="#E0B158"/><path d="M22 38 C 30 20, 36 42, 44 24" stroke="#E8EFE9" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  const brand = `<a class="brand" href="${esc(site)}" target="_blank" rel="noopener">${LOGO}Rabta</a>`;
+
+  // A different few each day, the same for everyone that day: active professors first.
+  function pick(people) {
+    let seed = 0;
+    for (const ch of new Date().toISOString().slice(0, 10) + slug) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const rank = (p) => (p.s === "active" ? 0 : 2) + (p.ro === "professor" ? 0 : 1);
+    return people.map((p) => [rank(p), rand(), p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, SHOW).map((x) => x[2]);
+  }
+
+  function fail(text) {
+    card.innerHTML = `<p class="empty">${text}</p><div class="foot">${brand}</div>`;
+  }
+
+  if (!slug) return fail("No university chosen for this alumni list.");
+  fetch(`widget/data/${slug}.json`)
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => {
+      const people = only ? d.people.filter((p) => p.co === only) : d.people;
+      const countries = only ? [] : d.countries;
+      const where = only && COUNTRIES[only] ? `in ${IN[only]}` : "abroad";
+      const dir = new URL(site);
+      dir.searchParams.set("school", d.school);
+      if (only) dir.searchParams.set("country", only);
+      dir.hash = "directory";
+      document.title = `${d.short} alumni teaching ${where} | Rabta`;
+      if (!people.length) return fail(`No ${esc(d.short)} alumni ${esc(where)} are listed yet.`);
+      card.innerHTML = `
+        <header>
+          <h1>${esc(d.short)} alumni teaching ${esc(where)}</h1>
+          <p class="count"><strong>${people.length.toLocaleString("en")}</strong><span>${people.length === 1 ? "academic" : "academics"}${countries.length > 1 ? ` in ${countries.length} countries` : only ? "" : ` in ${esc(COUNTRIES[countries[0]?.[0]] || "one country")}`}</span></p>
+        </header>
+        <ul class="people">${pick(people).map((p) => `
+          <li><a href="${esc(site)}?p=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">
+            <span class="avatar" aria-hidden="true">${esc(initials(p.n))}</span>
+            <span><span class="name">${esc(p.n)}</span><span class="meta">${esc(p.t)}${p.t && p.u ? ", " : ""}${esc(p.u)}</span></span>
+          </a></li>`).join("")}</ul>
+        <div class="foot"><a class="all" href="${esc(dir.href)}" target="_blank" rel="noopener">View all ${people.length.toLocaleString("en")} <span aria-hidden="true">→</span></a>${brand}</div>`;
+    })
+    .catch(() => fail(`This alumni list isn’t available right now. <a href="${esc(site)}" target="_blank" rel="noopener">Visit Rabta</a>.`));
+})();
+</script>
+</body>
+</html>

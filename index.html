@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rabta — US professors with roots in Pakistan, a directory for students</title>
-<meta name="description" content="Find professors at US universities who were born, raised or educated in Pakistan. Search by the Pakistani university they attended, their field and where they teach, then write a strong first email.">
+<title>Rabta | Professors abroad with roots in Pakistan, a directory for students</title>
+<meta name="description" content="Find professors and researchers in the US, UK, Canada, Germany, Australia and South Korea who were born, raised, educated or worked in Pakistan. Search by the Pakistani university they attended, their field and where they teach, then write a strong first email.">
 <meta name="theme-color" content="#0A1611">
-<meta property="og:title" content="Rabta — US professors with roots in Pakistan">
-<meta property="og:description" content="A free directory for Pakistani students: find US faculty who studied at your university — Aga Khan, King Edward, UET, NUST, LUMS, Punjab University and more.">
+<meta property="og:title" content="Rabta | Professors abroad with roots in Pakistan">
+<meta property="og:description" content="A free directory for Pakistani students: find academics in six countries who studied at your university, including Aga Khan, King Edward, UET, NUST, COMSATS, LUMS, Punjab University and more.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%D8%B1%D8%A7%D8%A8%D8%B7%DB%81&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/main.css">
+<link rel="stylesheet" href="assets/css/main.css?v=0e4358a1">
 <script>
   (function () {
     try {
@@ -40,14 +40,10 @@
       <a href="#bridge">Bridge</a>
       <a href="#map">Map</a>
       <a href="#directory">Directory</a>
-      <a href="#guide">Writing well</a>
       <a href="#about">About</a>
     </nav>
     <div class="nav-actions">
-      <button type="button" class="nav-btn" id="open-saved" aria-label="Saved professors">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
-        <span>Saved</span><span class="nav-count" id="saved-count">0</span>
-      </button>
+      <button type="button" class="nav-btn" data-embed aria-label="Alumni card for universities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg><span>For universities</span></button>
       <button type="button" class="nav-btn icon" id="theme-toggle" aria-label="Switch colour theme">
         <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
         <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
@@ -68,19 +64,29 @@
           <span class="line"><span>who once sat</span></span>
           <span class="line"><span><em>where you sit.</em></span></span>
         </h1>
-        <p class="hero-lede" id="hero-lede">Faculty at US universities who were born, raised or educated in Pakistan — searchable by the Pakistani university they attended, their field, and where they teach now.</p>
+        <p class="hero-lede" id="hero-lede">Academics in six countries who were born, raised, educated or worked in Pakistan. Search by the Pakistani university they attended, their field, or where they teach now.</p>
         <form class="hero-search" id="hero-search" role="search">
           <label class="visually-hidden" for="hero-q">Search professors</label>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-          <input id="hero-q" type="search" placeholder="Try “cardiology”, “NUST” or “Stanford”" autocomplete="off">
+          <input id="hero-q" type="search" placeholder="Try “cardiology”, “NUST” or “Toronto”" autocomplete="off">
           <button type="submit">Search</button>
         </form>
-        <div class="hero-suggest" id="hero-suggest" aria-label="Popular searches"></div>
+        <p class="hero-add">
+          <span>Know someone who should be here?</span>
+          <button type="button" class="hero-add-btn" data-form="suggest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Suggest a professor
+          </button>
+        </p>
       </div>
       <figure class="sky" id="sky">
-        <canvas id="sky-canvas" aria-label="Each dot is one professor, grouped by field. Hover to see who they are; click to open their details." role="img"></canvas>
+        <canvas id="sky-canvas" aria-label="Each dot is one person, grouped by country. Hover to see who they are; click to open their details." role="img"></canvas>
         <div class="sky-tip" id="sky-tip" role="status" hidden></div>
-        <figcaption class="sky-caption">Each point of light is one professor, grouped by field. Hover to meet them.</figcaption>
+        <div class="sky-group" id="sky-group" role="group" aria-label="Group the points of light">
+          <button type="button" data-group="country" aria-pressed="true">By country</button>
+          <button type="button" data-group="field" aria-pressed="false">By field</button>
+        </div>
+        <figcaption class="sky-caption">Each point of light is one person, grouped by country and coloured by field.</figcaption>
       </figure>
     </div>
     <div class="wrap">
@@ -99,17 +105,18 @@
       <header class="section-head reveal">
         <p class="eyebrow"><span class="num">01</span> Start where you studied</p>
         <h2 id="bridge-title">The bridge from your campus to theirs</h2>
-        <p class="section-lede">Alumni are the warmest first contact. Follow a Pakistani university across to the US states where its graduates teach today, then pick it to see every one of them.</p>
+        <p class="section-lede" id="bridge-lede">Alumni are the warmest first contact. Follow a Pakistani university to the countries where its graduates teach today.</p>
       </header>
+      <nav class="lens reveal" aria-label="Choose a country for the bridge"></nav>
       <div class="bridge-tools reveal">
         <div class="combo" id="school-combo">
           <label for="school-input">Find your university</label>
           <div class="combo-box">
-            <input id="school-input" type="text" role="combobox" aria-expanded="false" aria-controls="school-options" aria-autocomplete="list" placeholder="Start typing — e.g. Dow, UET, Quaid-i-Azam" autocomplete="off">
+            <input id="school-input" type="text" role="combobox" aria-expanded="false" aria-controls="school-options" aria-autocomplete="list" placeholder="Start typing, e.g. Dow, UET, Quaid-i-Azam" autocomplete="off">
             <ul class="combo-list" id="school-options" role="listbox" hidden></ul>
           </div>
         </div>
-        <p class="bridge-hint">Hover a university or state to trace its links. Click to open the matching professors.</p>
+        <p class="bridge-hint" id="bridge-hint">Hover a university or country to trace its links.</p>
       </div>
       <div class="bridge reveal" id="bridge-chart"></div>
     </div>
@@ -120,24 +127,38 @@
     <div class="wrap">
       <header class="section-head reveal">
         <p class="eyebrow"><span class="num">02</span> Where they teach</p>
-        <h2 id="map-title">A map of 1,000+ open doors</h2>
-        <p class="section-lede">Planning to apply to a particular state, or already admitted somewhere? See who is nearby.</p>
+        <h2 id="map-title">Six countries, open doors</h2>
+        <p class="section-lede" id="map-lede">Pick a country to see where in it they teach.</p>
       </header>
-      <div class="map-layout reveal">
-        <div class="tilemap" id="tilemap" role="group" aria-label="US states"></div>
+      <nav class="lens reveal" aria-label="Choose a country for the map"></nav>
+      <div class="world-layout" id="world-layout">
+        <div class="world" id="world"></div>
+      </div>
+      <div class="map-layout" id="map-layout" hidden>
+        <div class="regionmap" id="regionmap"></div>
         <aside class="map-panel" id="map-panel" aria-live="polite"></aside>
       </div>
-      <div class="map-scale" id="map-scale" aria-hidden="true"></div>
+      <div class="map-scale" id="map-scale" aria-hidden="true" hidden></div>
+      <p class="map-note" id="map-note" hidden></p>
     </div>
   </section>
 
   <!-- Directory -->
   <section class="section directory" id="directory" aria-labelledby="dir-title">
     <div class="wrap">
-      <header class="section-head reveal">
-        <p class="eyebrow"><span class="num">03</span> The directory</p>
-        <h2 id="dir-title">Every professor, in one place</h2>
-      </header>
+      <div class="dir-head reveal">
+        <header class="section-head">
+          <p class="eyebrow"><span class="num">03</span> The directory</p>
+          <h2 id="dir-title">Every professor and researcher, in one place</h2>
+        </header>
+        <div class="dir-add">
+          <p>Can’t find someone?</p>
+          <button type="button" class="btn" data-form="suggest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Suggest a professor
+          </button>
+        </div>
+      </div>
       <div class="dir-layout">
         <aside class="filters" id="filters" aria-label="Filters">
           <div class="filters-head">
@@ -173,7 +194,8 @@
                 <select id="sort">
                   <option value="relevance">Best match</option>
                   <option value="name">Name, A–Z</option>
-                  <option value="university">US university</option>
+                  <option value="university">University</option>
+                  <option value="country">Country and region</option>
                   <option value="field">Field</option>
                 </select>
               </label>
@@ -200,74 +222,37 @@
     </div>
   </section>
 
-  <!-- Guide -->
-  <section class="section alt" id="guide" aria-labelledby="guide-title">
-    <div class="wrap guide-layout">
-      <header class="section-head reveal">
-        <p class="eyebrow"><span class="num">04</span> Writing well</p>
-        <h2 id="guide-title">Five rules that get replies</h2>
-        <p class="section-lede">Professors receive dozens of student emails a week. The ones that get answered are short, specific and personal.</p>
-        <ol class="rules">
-          <li><strong>Read before you write.</strong> Open one or two of their recent papers and mention something specific.</li>
-          <li><strong>Ask one clear question.</strong> “Please guide me” is hard to answer. “Is your lab taking PhD students for fall 2027?” is easy.</li>
-          <li><strong>Stay under 150 words.</strong> Who you are, why them, what you’re asking.</li>
-          <li><strong>One professor, one email.</strong> Never send the same message to many people at once.</li>
-          <li><strong>Follow up once.</strong> If there’s no reply after two weeks, send one short, polite nudge. Then move on.</li>
-        </ol>
-      </header>
-      <div class="compare reveal" id="compare">
-        <div class="seg compare-tabs" role="tablist" aria-label="Example emails">
-          <button type="button" role="tab" id="tab-weak" aria-controls="mail-weak" aria-selected="false">Usually ignored</button>
-          <button type="button" role="tab" id="tab-strong" aria-controls="mail-strong" aria-selected="true">Usually answered</button>
-        </div>
-        <article class="mail weak" id="mail-weak" role="tabpanel" aria-labelledby="tab-weak" hidden>
-          <header><span class="mail-label">Subject</span> Request for guidance</header>
-          <p>Respected Sir/Madam,</p>
-          <p>I am a hardworking and passionate student with a keen interest in research. I have attached my CV for your kind consideration. Kindly guide me regarding admission and scholarships and let me know if there is any opportunity in your lab. I am ready to work on any topic.</p>
-          <p>Waiting for your kind response.</p>
-          <footer><span class="verdict bad">Generic · No question they can answer · Could be sent to anyone</span></footer>
-        </article>
-        <article class="mail strong" id="mail-strong" role="tabpanel" aria-labelledby="tab-strong">
-          <header><span class="mail-label">Subject</span> UET Lahore student — question about your paper on low-cost biosensors</header>
-          <p>Dear Professor Ahmed,</p>
-          <p>I’m in my final year of electrical engineering at UET Lahore, your alma mater. Your recent paper on paper-based biosensors changed how I approached my own final-year project on glucose detection.</p>
-          <p>I plan to apply for PhD programs for fall 2027. Is your group expecting to take new students that year, and is there a recent paper you’d suggest I read first?</p>
-          <p>Thank you for your time,<br>Ayesha Khan</p>
-          <footer><span class="verdict good">Specific · Mentions shared alma mater · One easy question · About 70 words</span></footer>
-        </article>
-        <p class="compare-note">Open any professor in the directory and use <strong>Draft a first email</strong> to start from a structure like this.</p>
-      </div>
-    </div>
-  </section>
-
   <!-- About -->
   <section class="section" id="about" aria-labelledby="about-title">
     <div class="wrap">
       <header class="section-head reveal">
-        <p class="eyebrow"><span class="num">05</span> About this directory</p>
+        <p class="eyebrow"><span class="num">04</span> About this directory</p>
         <h2 id="about-title">Built carefully, from public sources</h2>
       </header>
       <div class="principles">
         <article class="principle reveal">
           <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg></span>
           <h3>Every entry is sourced</h3>
-          <p id="about-sourced">Each professor holds an appointment at a US university, and their connection to Pakistan comes from a public source such as a university profile, a CV or a published interview. The “connection” line repeats what that source says; it isn’t a label we’ve assigned.</p>
+          <p id="about-sourced">Each person’s link to Pakistan comes from a public source, like a university profile or CV. We never guess from a name.</p>
         </article>
         <article class="principle reveal">
           <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/><path d="M4 20 20 4"/></svg></span>
           <h3>No email addresses here</h3>
-          <p>To protect professors from spam and keep their contact details current, we link to each official faculty profile instead. Where the profile publishes an email, we tell you so.</p>
+          <p>We link to each official faculty profile instead, to protect professors from spam.</p>
         </article>
         <article class="principle reveal">
           <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
           <h3>Professors stay in control</h3>
-          <p id="correction-line">Are you listed here? You can ask for any change, or to be removed, and we’ll update it promptly.</p>
+          <p id="correction-line">Listed here? Ask for a change or removal at any time.</p>
         </article>
+      </div>
+      <div class="embed-band reveal" id="for-universities">
+        <p><b>For universities.</b> Show a live list of your graduates teaching abroad on your own website.</p>
+        <button type="button" class="btn small" data-embed><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Get the alumni card</button>
       </div>
       <div class="cta-band reveal">
         <div>
           <h3>Know someone who should be here?</h3>
-          <p>Suggest a professor with a public source, or ask us to correct or remove a listing. Messages come straight to the person who maintains the directory.</p>
         </div>
         <div class="cta-actions">
           <button type="button" class="btn primary" data-form="suggest">Suggest a professor</button>
@@ -281,7 +266,7 @@
   <div class="wrap footer-grid">
     <div>
       <a class="brand" href="#top"><span class="brand-word">Rabta</span><span class="brand-urdu" lang="ur" aria-hidden="true">رابطہ</span></a>
-      <p>A volunteer directory to help students in Pakistan reach US academia. Not affiliated with any university.</p>
+      <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
     </div>
     <div>
       <h2>Help keep it accurate</h2>
@@ -291,7 +276,7 @@
   </div>
 </footer>
 
-<!-- Side panel: professor details and saved list -->
+<!-- Side panel: professor details and forms -->
 <div class="panel-backdrop" id="panel-backdrop" hidden></div>
 <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden tabindex="-1">
   <div class="panel-top">
@@ -313,11 +298,34 @@
   // Paste your Google Form links here before publishing.
   window.RABTA_CONFIG = {
     // Where suggestion and correction forms are emailed (via formsubmit.co).
-    // After confirming the first email, you can replace the address with the alias FormSubmit sends you.
-    submitTo: "leverify.bi022@gmail.com"
+    // The FormSubmit alias for the owner's address, so the address itself never appears in the page.
+    submitTo: "21185ec6cde89ebb43511ae6fde8ff14"
   };
 </script>
-<script src="data.js?v=9d3c9d5e"></script>
-<script type="module" src="assets/js/main.js"></script>
+<script src="data.js?v=d3855967"></script>
+<script src="supervision.js?v=8d01dc18"></script>
+<script src="grants.js?v=5c600e5a"></script>
+<script src="publications.js?v=86319009" async></script>
+<script type="importmap">
+{
+ "imports": {
+  "./assets/js/directory.js": "./assets/js/directory.js?v=2830bc1e",
+  "./assets/js/embed.js": "./assets/js/embed.js?v=ee0a7794",
+  "./assets/js/forms.js": "./assets/js/forms.js?v=43a5e145",
+  "./assets/js/panel.js": "./assets/js/panel.js?v=7bebda2f",
+  "./assets/js/regions/au.js": "./assets/js/regions/au.js?v=7f7f4272",
+  "./assets/js/regions/ca.js": "./assets/js/regions/ca.js?v=14617bd2",
+  "./assets/js/regions/de.js": "./assets/js/regions/de.js?v=3db6acd3",
+  "./assets/js/regions/gb.js": "./assets/js/regions/gb.js?v=277b69ba",
+  "./assets/js/regions/kr.js": "./assets/js/regions/kr.js?v=fc529a0d",
+  "./assets/js/regions/us.js": "./assets/js/regions/us.js?v=2ba7fbef",
+  "./assets/js/store.js": "./assets/js/store.js?v=8783cd92",
+  "./assets/js/utils.js": "./assets/js/utils.js?v=9138bcf2",
+  "./assets/js/viz.js": "./assets/js/viz.js?v=188b2054",
+  "./assets/js/world.js": "./assets/js/world.js?v=acbf5270"
+ }
+}
+</script>
+<script type="module" src="assets/js/main.js?v=5e3dc843"></script>
 </body>
 </html>
