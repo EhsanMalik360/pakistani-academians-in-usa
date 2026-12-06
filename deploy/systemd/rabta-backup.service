@@ -1,0 +1,18 @@
+# One database backup. Started every night by rabta-backup.timer; run it any time with:
+#   sudo systemctl start rabta-backup
+
+[Unit]
+Description=Back up the Rabta database
+
+[Service]
+Type=oneshot
+User=rabta
+Group=rabta
+ExecStart=/bin/bash /srv/rabta/app/deploy/backup.sh
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# The data folder too: reading a database in WAL mode needs its shared-memory file.
+ReadWritePaths=/srv/rabta/backups /srv/rabta/data

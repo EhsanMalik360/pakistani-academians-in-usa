@@ -1,0 +1,12 @@
+# Back up the database every night at 03:30 (server time). If the server was off then, it runs at the next boot.
+
+[Unit]
+Description=Nightly Rabta database backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

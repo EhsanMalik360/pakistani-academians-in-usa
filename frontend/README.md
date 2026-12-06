@@ -23,6 +23,10 @@ npm run build
 npm run start      # http://127.0.0.1:3010
 ```
 
+## Putting it on a server
+
+See [deploy/README.md](../deploy/README.md): nginx, the two services, HTTPS, updates and backups.
+
 ## Settings
 
 | Variable        | Default                                                       | What it is                                           |
