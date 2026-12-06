@@ -9,11 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import config, db
-from .routers import admin, auth, public
+from .routers import admin, auth, public, site
 
 
 def create_app(database: Path | None = None) -> FastAPI:
     db.configure(database or config.DATABASE_PATH)
+    site.clear_cache()  # built files belong to the database they were built from
     db.init_db()
 
     app = FastAPI(title="Rabta API", version="0.1.0",
@@ -37,4 +38,5 @@ def create_app(database: Path | None = None) -> FastAPI:
     app.include_router(public.router, prefix="/api", tags=["directory"])
     app.include_router(auth.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
+    app.include_router(site.router, prefix="/api")
     return app

@@ -1,0 +1,27 @@
+// The API (FastAPI) runs beside this app. Its data files are served at the addresses the page's scripts have
+// always used, so the scripts in public/assets/js are unchanged copies of the static site's.
+const API = (process.env.RABTA_API_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  poweredByHeader: false,
+  devIndicators: false, // keep the page looking exactly as it does live, even in development
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  async rewrites() {
+    return [
+      { source: "/api/:path*", destination: `${API}/api/:path*` },
+      { source: "/data.js", destination: `${API}/api/site/data.js` },
+      { source: "/publications.js", destination: `${API}/api/site/publications.js` },
+      { source: "/grants.js", destination: `${API}/api/site/grants.js` },
+      { source: "/supervision.js", destination: `${API}/api/site/supervision.js` },
+      { source: "/widget/data/:file", destination: `${API}/api/site/widget/:file` },
+    ];
+  },
+  async redirects() {
+    // GitHub Pages also answered at /index.html; keep any such links working.
+    return [{ source: "/index.html", destination: "/", permanent: true }];
+  },
+};
+
+export default nextConfig;

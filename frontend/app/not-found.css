@@ -1,0 +1,23 @@
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    display: grid; place-items: center; padding: 2rem 1.25rem;
+    font: 400 1rem/1.6 "IBM Plex Sans", system-ui, sans-serif; color: #EAF1EC;
+    background: radial-gradient(ellipse at 30% 20%, #12301F 0%, #08130E 60%) fixed, #08130E;
+  }
+  main { width: min(34rem, 100%); }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; color: #EAF1EC; text-decoration: none; font: 600 1.25rem "Fraunces", Georgia, serif; }
+  .brand svg { width: 34px; height: 34px; }
+  .code { margin-top: 3rem; font: 500 0.75rem "IBM Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; color: #93A89C; }
+  h1 { margin-top: 0.6rem; font: 500 clamp(2.2rem, 8vw, 3.3rem)/1.05 "Fraunces", Georgia, serif; letter-spacing: -0.02em; }
+  h1 em { color: #E0B158; }
+  p { margin-top: 1rem; color: #B7C7BD; font-size: 1.05rem; }
+  .actions { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .btn {
+    display: inline-flex; align-items: center; min-height: 46px; padding: 0 1.3rem; border-radius: 999px;
+    font-weight: 600; text-decoration: none; border: 1px solid rgba(234, 241, 236, 0.22); color: #EAF1EC;
+  }
+  .btn.primary { background: #45D6B2; border-color: #45D6B2; color: #08130E; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 2px solid #E0B158; outline-offset: 3px; }
+  [hidden] { display: none !important; }

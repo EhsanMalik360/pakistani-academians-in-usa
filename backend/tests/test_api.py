@@ -199,3 +199,20 @@ def test_simultaneous_edits_queue_instead_of_failing(client, editor):
     for t in threads:
         t.join()
     assert errors == []
+
+
+# ---------- the site's data files ----------
+
+def test_site_files_follow_edits(client, editor):
+    r = client.get("/api/site/data.js")
+    assert r.status_code == 200 and "window." in r.text and "Atif Mian" in r.text
+    etag = r.headers["etag"]
+    assert client.get("/api/site/data.js", headers={"If-None-Match": etag}).status_code == 304
+    for path in ("publications.js", "grants.js", "supervision.js", "widget/index.json", "widget/nust.json"):
+        assert client.get(f"/api/site/{path}").status_code == 200, path
+    assert client.get("/api/site/widget/no-such-school.json").status_code == 404
+
+    client.patch("/api/admin/people/atif-mian-princeton-university", headers=editor,
+                 json={"research": "Quantum xylophonology"})
+    r = client.get("/api/site/data.js", headers={"If-None-Match": etag})
+    assert r.status_code == 200 and r.headers["etag"] != etag and "Quantum xylophonology" in r.text

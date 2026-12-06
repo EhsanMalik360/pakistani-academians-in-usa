@@ -82,6 +82,7 @@ class PersonDetail(PersonSummary):
     evidence_url: str
     evidence_quote: str
     supervision: str | None
+    supervision_url: str | None
     studied_at: list[PakistanInstitutionRef]
     worked_at: list[PakistanInstitutionRef]
     openalex_id: str | None
@@ -123,6 +124,7 @@ class PersonFields(BaseModel):
     evidence_url: str | None = Field(None, max_length=1000)
     evidence_quote: str | None = Field(None, max_length=2000)
     supervision: str | None = Field(None, max_length=200)
+    supervision_url: str | None = Field(None, max_length=1000)
     studied_at: list[str] | None = Field(None, max_length=20)
     worked_at: list[str] | None = Field(None, max_length=20)
     published: bool | None = None
@@ -164,7 +166,7 @@ class PersonFields(BaseModel):
                 raise ValueError("must be a two-letter country code, e.g. US")
         return v
 
-    @field_validator("profile_url", "evidence_url")
+    @field_validator("profile_url", "evidence_url", "supervision_url")
     @classmethod
     def _url(cls, v):
         if v and not _URL.match(v):
@@ -185,7 +187,7 @@ class PersonFields(BaseModel):
                 out.append(name)
         return out
 
-    @field_validator("supervision")
+    @field_validator("supervision", "supervision_url")
     @classmethod
     def _supervision(cls, v):
         return v or None

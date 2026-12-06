@@ -76,6 +76,7 @@ class Person(Base):
     evidence_quote: Mapped[str] = mapped_column(Text, default="")
 
     supervision: Mapped[str | None] = mapped_column(Text)            # e.g. "Accepting PhD students"
+    supervision_url: Mapped[str | None] = mapped_column(Text)        # the page that says so, when not the profile
     openalex_id: Mapped[str | None] = mapped_column(String(20))
     works_count: Mapped[int | None] = mapped_column(Integer)
 
@@ -122,6 +123,14 @@ class SlugAlias(Base):
 
     old_slug: Mapped[str] = mapped_column(String(100), primary_key=True)
     person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
+
+
+class DataVersion(Base):
+    """One row, counting changes to anything the public site shows. The site's data files are cached against it."""
+    __tablename__ = "data_version"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    n: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class SiteMeta(Base):

@@ -83,6 +83,7 @@ def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
         return schools[name]
 
     pub_people, grant_people, sup_people = pubs.get("people", {}), grants.get("people", {}), supervision.get("people", {})
+    sup_links = supervision.get("links", {})
     by_slug: dict[str, Person] = {}
     for p in people:
         slug = p["id"]
@@ -92,7 +93,7 @@ def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
             status=p.get("s") or "active", role=p.get("ro") or "professor", profile_url=p.get("p") or "",
             has_public_email=bool(p.get("m")), institution=institutions[p["u"]], link_type=p.get("l") or "educated",
             connection=p.get("k") or "", evidence_url=p.get("e") or "", evidence_quote=p.get("q") or "",
-            supervision=sup_people.get(slug) or None)
+            supervision=sup_people.get(slug) or None, supervision_url=sup_links.get(slug) or None)
         links = [PersonPakistanLink(institution=school(n), relation="studied", position=i)
                  for i, n in enumerate(dict.fromkeys(p.get("a") or []))]
         links += [PersonPakistanLink(institution=school(n), relation="worked", position=i)

@@ -44,6 +44,30 @@ def configure(path: Path) -> Engine:
     return engine
 
 
+@event.listens_for(Session, "before_flush")
+def _bump_data_version(session, _ctx, _instances):
+    """Count every change to what the public site shows, once per transaction, in the same transaction."""
+    from .models import (Grant, Institution, PakistanInstitution, Person, PersonPakistanLink, Publication,
+                         SiteMeta, SlugAlias)
+    public = (Person, Institution, PakistanInstitution, PersonPakistanLink, Publication, Grant, SlugAlias, SiteMeta)
+    if session.info.get("data_bumped"):
+        return
+    if any(isinstance(o, public) for group in (session.new, session.dirty, session.deleted) for o in group):
+        session.info["data_bumped"] = True
+        session.execute(text("INSERT INTO data_version (id, n) VALUES (1, 1) "
+                             "ON CONFLICT (id) DO UPDATE SET n = n + 1"))
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+def _reset_bump(session):
+    session.info.pop("data_bumped", None)
+
+
+def data_version(db: Session) -> int:
+    return db.execute(text("SELECT n FROM data_version WHERE id = 1")).scalar() or 0
+
+
 def init_db() -> None:
     """Create any missing tables, including the full-text search index."""
     from . import models  # noqa: F401  (registers the tables)

@@ -1,0 +1,281 @@
+<a class="skip" href="#directory">Skip to the directory</a>
+
+<header class="nav" id="nav" data-over="hero">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Rabta, back to top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><circle cx="9" cy="20" r="3.2"/><circle cx="23" cy="11" r="3.2"/><path d="M9 20 C 14 8, 18 24, 23 11"/></svg>
+      </span>
+      <span class="brand-word">Rabta</span>
+      <span class="brand-urdu" lang="ur" aria-hidden="true">رابطہ</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#bridge">Bridge</a>
+      <a href="#map">Map</a>
+      <a href="#directory">Directory</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="nav-btn" data-embed aria-label="Alumni card for universities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg><span>For universities</span></button>
+      <button type="button" class="nav-btn icon" id="theme-toggle" aria-label="Switch colour theme">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div class="hero-sky" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow on-dark"><span class="dot"></span> A free directory for students in Pakistan</p>
+        <h1 id="hero-title" class="hero-title">
+          <span class="line"><span>Find the professor</span></span>
+          <span class="line"><span>who once sat</span></span>
+          <span class="line"><span><em>where you sit.</em></span></span>
+        </h1>
+        <p class="hero-lede" id="hero-lede">Academics in six countries who were born, raised, educated or worked in Pakistan. Search by the Pakistani university they attended, their field, or where they teach now.</p>
+        <form class="hero-search" id="hero-search" role="search">
+          <label class="visually-hidden" for="hero-q">Search professors</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="hero-q" type="search" placeholder="Try “cardiology”, “NUST” or “Toronto”" autocomplete="off">
+          <button type="submit">Search</button>
+        </form>
+        <p class="hero-add">
+          <span>Know someone who should be here?</span>
+          <button type="button" class="hero-add-btn" data-form="suggest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Suggest a professor
+          </button>
+        </p>
+      </div>
+      <figure class="sky" id="sky">
+        <canvas id="sky-canvas" aria-label="Each dot is one person, grouped by country. Hover to see who they are; click to open their details." role="img"></canvas>
+        <div class="sky-tip" id="sky-tip" role="status" hidden></div>
+        <div class="sky-group" id="sky-group" role="group" aria-label="Group the points of light">
+          <button type="button" data-group="country" aria-pressed="true">By country</button>
+          <button type="button" data-group="field" aria-pressed="false">By field</button>
+        </div>
+        <figcaption class="sky-caption">Each point of light is one person, grouped by country and coloured by field.</figcaption>
+      </figure>
+    </div>
+    <div class="wrap">
+      <ul class="sky-legend" id="sky-legend" aria-label="Fields"></ul>
+    </div>
+  </section>
+
+  <!-- Numbers -->
+  <section class="stats" aria-label="The directory in numbers">
+    <div class="wrap stats-grid" id="stats"></div>
+  </section>
+
+  <!-- Bridge -->
+  <section class="section" id="bridge" aria-labelledby="bridge-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="num">01</span> Start where you studied</p>
+        <h2 id="bridge-title">The bridge from your campus to theirs</h2>
+        <p class="section-lede" id="bridge-lede">Alumni are the warmest first contact. Follow a Pakistani university to the countries where its graduates teach today.</p>
+      </header>
+      <nav class="lens reveal" aria-label="Choose a country for the bridge"></nav>
+      <div class="bridge-tools reveal">
+        <div class="combo" id="school-combo">
+          <label for="school-input">Find your university</label>
+          <div class="combo-box">
+            <input id="school-input" type="text" role="combobox" aria-expanded="false" aria-controls="school-options" aria-autocomplete="list" placeholder="Start typing, e.g. Dow, UET, Quaid-i-Azam" autocomplete="off">
+            <ul class="combo-list" id="school-options" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <p class="bridge-hint" id="bridge-hint">Hover a university or country to trace its links.</p>
+      </div>
+      <div class="bridge reveal" id="bridge-chart"></div>
+    </div>
+  </section>
+
+  <!-- Map -->
+  <section class="section alt" id="map" aria-labelledby="map-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="num">02</span> Where they teach</p>
+        <h2 id="map-title">Six countries, open doors</h2>
+        <p class="section-lede" id="map-lede">Pick a country to see where in it they teach.</p>
+      </header>
+      <nav class="lens reveal" aria-label="Choose a country for the map"></nav>
+      <div class="world-layout" id="world-layout">
+        <div class="world" id="world"></div>
+      </div>
+      <div class="map-layout" id="map-layout" hidden>
+        <div class="regionmap" id="regionmap"></div>
+        <aside class="map-panel" id="map-panel" aria-live="polite"></aside>
+      </div>
+      <div class="map-scale" id="map-scale" aria-hidden="true" hidden></div>
+      <p class="map-note" id="map-note" hidden></p>
+    </div>
+  </section>
+
+  <!-- Directory -->
+  <section class="section directory" id="directory" aria-labelledby="dir-title">
+    <div class="wrap">
+      <div class="dir-head reveal">
+        <header class="section-head">
+          <p class="eyebrow"><span class="num">03</span> The directory</p>
+          <h2 id="dir-title">Every professor and researcher, in one place</h2>
+        </header>
+        <div class="dir-add">
+          <p>Can’t find someone?</p>
+          <button type="button" class="btn" data-form="suggest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Suggest a professor
+          </button>
+        </div>
+      </div>
+      <div class="dir-layout">
+        <aside class="filters" id="filters" aria-label="Filters">
+          <div class="filters-head">
+            <h3>Refine</h3>
+            <button type="button" class="link-btn" id="filters-reset">Reset all</button>
+            <button type="button" class="filters-close" id="filters-close" aria-label="Close filters">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div class="filters-body" id="filters-body"></div>
+          <div class="filters-foot">
+            <button type="button" class="btn primary block" id="filters-apply">Show results</button>
+          </div>
+        </aside>
+        <div class="results">
+          <div class="results-bar">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <label class="visually-hidden" for="q">Search by name, research topic, university or city</label>
+              <input id="q" type="search" placeholder="Search name, research topic, university…" autocomplete="off">
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+            <button type="button" class="btn ghost filters-open" id="filters-open">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              Filters <span class="pill-count" id="filters-count" hidden></span>
+            </button>
+          </div>
+          <div class="results-meta">
+            <p class="results-count" id="results-count" aria-live="polite"></p>
+            <div class="results-controls">
+              <label class="select">
+                <span class="visually-hidden">Sort by</span>
+                <select id="sort">
+                  <option value="relevance">Best match</option>
+                  <option value="name">Name, A–Z</option>
+                  <option value="university">University</option>
+                  <option value="country">Country and region</option>
+                  <option value="field">Field</option>
+                </select>
+              </label>
+              <div class="seg" role="group" aria-label="Layout">
+                <button type="button" data-view="cards" aria-pressed="true" aria-label="Card view">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                </button>
+                <button type="button" data-view="list" aria-pressed="false" aria-label="List view">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+              </div>
+              <button type="button" class="btn ghost small" id="share-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+                Copy link
+              </button>
+            </div>
+          </div>
+          <div class="active-filters" id="active-filters"></div>
+          <div class="grid" id="grid" data-view="cards"></div>
+          <div class="sentinel" id="sentinel" aria-hidden="true"></div>
+          <button type="button" class="btn ghost load-more" id="load-more" hidden></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="section" id="about" aria-labelledby="about-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="num">04</span> About this directory</p>
+        <h2 id="about-title">Built carefully, from public sources</h2>
+      </header>
+      <div class="principles">
+        <article class="principle reveal">
+          <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg></span>
+          <h3>Every entry is sourced</h3>
+          <p id="about-sourced">Each person’s link to Pakistan comes from a public source, like a university profile or CV. We never guess from a name.</p>
+        </article>
+        <article class="principle reveal">
+          <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/><path d="M4 20 20 4"/></svg></span>
+          <h3>No email addresses here</h3>
+          <p>We link to each official faculty profile instead, to protect professors from spam.</p>
+        </article>
+        <article class="principle reveal">
+          <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Professors stay in control</h3>
+          <p id="correction-line">Listed here? Ask for a change or removal at any time.</p>
+        </article>
+      </div>
+      <div class="embed-band reveal" id="for-universities">
+        <p><b>For universities.</b> Show a live list of your graduates teaching abroad on your own website.</p>
+        <button type="button" class="btn small" data-embed><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Get the alumni card</button>
+      </div>
+      <div class="cta-band reveal">
+        <div>
+          <h3>Know someone who should be here?</h3>
+        </div>
+        <div class="cta-actions">
+          <button type="button" class="btn primary" data-form="suggest">Suggest a professor</button>
+          <button type="button" class="btn" data-form="correct">Correct or remove a listing</button>
+        </div>
+      </div>    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="brand" href="#top"><span class="brand-word">Rabta</span><span class="brand-urdu" lang="ur" aria-hidden="true">رابطہ</span></a>
+      <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
+    </div>
+    <div>
+      <h2>Help keep it accurate</h2>
+      <p id="suggest-line"></p>
+      <p id="updated"></p>
+    </div>
+  </div>
+</footer>
+
+<!-- Side panel: professor details and forms -->
+<div class="panel-backdrop" id="panel-backdrop" hidden></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden tabindex="-1">
+  <div class="panel-top">
+    <div class="panel-nav" id="panel-nav">
+      <button type="button" class="icon-btn" id="panel-prev" aria-label="Previous professor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" class="icon-btn" id="panel-next" aria-label="Next professor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <span class="panel-pos" id="panel-pos"></span>
+    </div>
+    <button type="button" class="icon-btn" id="panel-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p class="noscript">This directory needs JavaScript to search and display professors.</p></noscript>
+
+<script>
+  // Paste your Google Form links here before publishing.
+  window.RABTA_CONFIG = {
+    // Where suggestion and correction forms are emailed (via formsubmit.co).
+    // The FormSubmit alias for the owner's address, so the address itself never appears in the page.
+    submitTo: "21185ec6cde89ebb43511ae6fde8ff14"
+  };
+</script>
+<script src="data.js"></script>
+<script src="supervision.js"></script>
+<script src="grants.js"></script>
+<script src="publications.js" async></script>

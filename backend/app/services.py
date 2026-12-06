@@ -11,7 +11,7 @@ from .text import person_slug_base, short_school, slugify, sort_name, unique_slu
 # Fields copied straight from the request onto the person.
 PLAIN_FIELDS = ["name", "title", "department", "field", "field_listed", "research", "status", "role",
                 "profile_url", "has_public_email", "link_type", "connection", "evidence_url",
-                "evidence_quote", "supervision", "published"]
+                "evidence_quote", "supervision", "supervision_url", "published"]
 
 
 # ---------- institutions ----------
@@ -149,7 +149,7 @@ def detail(p: Person) -> dict:
     out.update(
         field_listed=p.field_listed, research=p.research, profile_url=p.profile_url,
         has_public_email=p.has_public_email, evidence_url=p.evidence_url, evidence_quote=p.evidence_quote,
-        supervision=p.supervision, openalex_id=p.openalex_id, works_count=p.works_count,
+        supervision=p.supervision, supervision_url=p.supervision_url, openalex_id=p.openalex_id, works_count=p.works_count,
         studied_at=[pakistan_ref(l.institution) for l in p.pakistan_links if l.relation == "studied"],
         worked_at=[pakistan_ref(l.institution) for l in p.pakistan_links if l.relation == "worked"],
         publications=p.publications, grants=p.grants, published=p.published, updated_at=p.updated_at)
