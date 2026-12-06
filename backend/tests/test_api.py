@@ -1,0 +1,201 @@
+import threading
+
+from app import db
+from app.models import Submission
+
+NEW_PERSON = {
+    "name": "Ayesha Test Qureshi",
+    "institution": "Example State University",
+    "country": "US",
+    "region": "TX",
+    "title": "Assistant Professor",
+    "field": "Computer science",
+    "research": "Quantum xylophonology networks",
+    "link_type": "educated",
+    "connection": "Studied at LUMS",
+    "studied_at": ["LUMS, Lahore"],
+    "evidence_url": "https://example.org/bio",
+}
+
+
+# ---------- public reading ----------
+
+def test_list_matches_import(client):
+    r = client.get("/api/people", params={"per_page": 5})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 2869 and len(body["items"]) == 5
+    assert r.headers["cache-control"].startswith("public")
+
+
+def test_search_and_filters(client):
+    r = client.get("/api/people", params={"q": "atif mian"}).json()
+    assert [p["name"] for p in r["items"]] == ["Atif Mian"]
+    r = client.get("/api/people", params={"country": "GB", "field": "Engineering"}).json()
+    assert r["total"] > 0 and all(p["institution"]["country"] == "GB" and p["field"] == "Engineering" for p in r["items"])
+    assert client.get("/api/people", params={"q": "()\"*"}).json()["total"] == 0
+
+
+def test_facets_ignore_their_own_filter(client):
+    f = client.get("/api/people/facets", params={"country": "US"}).json()
+    assert f["country"]["GB"] > 0          # other countries still counted
+    assert f["total"] == f["country"]["US"]
+
+
+def test_profile_alias_and_missing(client):
+    r = client.get("/api/people/atif-mian-princeton-university")
+    assert r.status_code == 200 and r.json()["institution"]["name"] == "Princeton University"
+    r = client.get("/api/people/bilal-mansoor-texas-a-m-university", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"].endswith("/bilal-mansoor-texas-a-m-university-college-station")
+    assert client.get("/api/people/no-such-person").status_code == 404
+
+
+def test_widget_school(client):
+    r = client.get("/api/pakistan-institutions/aga-khan-university").json()
+    assert r["total"] == 255 and r["countries"]["US"] > 0
+
+
+# ---------- sign-in ----------
+
+def test_admin_needs_sign_in(client):
+    assert client.get("/api/admin/submissions").status_code == 401
+    assert client.get("/api/admin/submissions", headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+def test_wrong_password_then_lockout(client, editor):
+    for _ in range(10):
+        assert client.post("/api/auth/login", json={"email": "x@example.org", "password": "wrong"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "x@example.org", "password": "wrong"}).status_code == 429
+
+
+def test_logout_ends_session(client, editor):
+    assert client.get("/api/auth/me", headers=editor).status_code == 200
+    assert client.post("/api/auth/logout", headers=editor).status_code == 204
+    assert client.get("/api/auth/me", headers=editor).status_code == 401
+
+
+def test_only_admins_manage_users(client, editor, admin):
+    assert client.get("/api/admin/users", headers=editor).status_code == 403
+    r = client.post("/api/admin/users", headers=admin,
+                    json={"email": "New.Editor@example.org", "password": "a-long-enough-password"})
+    assert r.status_code == 201 and r.json()["email"] == "new.editor@example.org"
+
+
+# ---------- editing ----------
+
+def test_create_edit_hide_delete(client, editor):
+    bad = dict(NEW_PERSON, country=None)
+    assert client.post("/api/admin/people", headers=editor, json=bad).status_code == 422  # new institution, no country
+    assert client.post("/api/admin/people", headers=editor, json=dict(NEW_PERSON, field="Astrology")).status_code == 422
+
+    r = client.post("/api/admin/people", headers=editor, json=NEW_PERSON)
+    assert r.status_code == 201, r.text
+    person = r.json()
+    slug = person["slug"]
+    assert slug == "ayesha-test-qureshi-example-state-university"
+    assert person["studied_at"][0]["name"] == "LUMS, Lahore"
+    assert client.get("/api/people", params={"q": "xylophonology"}).json()["total"] == 1
+
+    r = client.patch(f"/api/admin/people/{slug}", headers=editor,
+                     json={"research": "Coral reef robotics", "studied_at": ["LUMS, Lahore", "NUST"]})
+    assert r.status_code == 200 and [s["name"] for s in r.json()["studied_at"]] == ["LUMS, Lahore", "NUST"]
+    assert client.get("/api/people", params={"q": "xylophonology"}).json()["total"] == 0
+    assert client.get("/api/people", params={"q": "coral reef"}).json()["total"] == 1
+    assert client.patch(f"/api/admin/people/{slug}", headers=editor, json={"name": None}).status_code == 422
+
+    client.patch(f"/api/admin/people/{slug}", headers=editor, json={"published": False})
+    assert client.get(f"/api/people/{slug}").status_code == 404
+    assert client.get(f"/api/admin/people/{slug}", headers=editor).status_code == 200
+    hidden = client.get("/api/admin/people", headers=editor, params={"published": False}).json()
+    assert [p["slug"] for p in hidden["items"]] == [slug]
+
+    assert client.delete(f"/api/admin/people/{slug}", headers=editor).status_code == 204
+    assert client.get(f"/api/admin/people/{slug}", headers=editor).status_code == 404
+    log = client.get("/api/admin/changes", headers=editor, params={"person": slug}).json()
+    assert [c["action"] for c in log["items"]] == ["delete", "update", "update", "create"]
+
+
+def test_rename_institution_and_set_tier(client, editor):
+    r = client.patch("/api/admin/institutions/princeton-university", headers=editor, json={"tier": "R1"})
+    assert r.status_code == 200 and r.json()["tier"] == "R1"
+    assert client.get("/api/people", params={"tier": "R1"}).json()["total"] == r.json()["people"]
+    r = client.patch("/api/admin/institutions/princeton-university", headers=editor,
+                     json={"name": "Harvard University"})
+    assert r.status_code == 409
+
+
+# ---------- suggestions ----------
+
+def test_suggest_new_person_and_approve(client, editor):
+    r = client.post("/api/submissions", json={"kind": "new", "changes": NEW_PERSON, "contact_email": "Me@Example.org"})
+    assert r.status_code == 201
+    sid = r.json()["id"]
+    assert client.get("/api/people", params={"q": "xylophonology"}).json()["total"] == 0  # nothing public yet
+
+    queue = client.get("/api/admin/submissions", headers=editor).json()
+    assert queue["items"][0]["id"] == sid and queue["items"][0]["contact_email"] == "me@example.org"
+
+    r = client.post(f"/api/admin/submissions/{sid}/approve", headers=editor, json={"note": "checked"})
+    assert r.status_code == 200 and r.json()["name"] == NEW_PERSON["name"]
+    assert client.get("/api/people", params={"q": "xylophonology"}).json()["total"] == 1
+    assert client.post(f"/api/admin/submissions/{sid}/approve", headers=editor, json={}).status_code == 409
+
+
+def test_suggest_correction_edit_then_approve(client, editor):
+    r = client.post("/api/submissions", json={"kind": "correction", "person": "atif-mian-princeton-university",
+                                              "changes": {"title": "Professor of Everything"}})
+    sid = r.json()["id"]
+    r = client.post(f"/api/admin/submissions/{sid}/approve", headers=editor,
+                    json={"changes": {"title": "John H. Laporte, Jr. Class of 1967 Professor"}})
+    assert r.status_code == 200
+    assert client.get("/api/people/atif-mian-princeton-university").json()["title"].startswith("John H. Laporte")
+
+
+def test_bad_suggestions(client, editor):
+    assert client.post("/api/submissions", json={"kind": "correction", "person": "nobody",
+                                                 "message": "x"}).status_code == 404
+    assert client.post("/api/submissions", json={"kind": "new", "changes": {"name": "No Institution"}}).status_code == 422
+    assert client.post("/api/submissions", json={"kind": "correction", "person": "atif-mian-princeton-university",
+                                                 "changes": {"evil": 1}}).status_code == 422
+    r = client.post("/api/submissions", json={"kind": "new", "changes": NEW_PERSON, "website": "spam.example"})
+    assert r.status_code == 201 and r.json()["id"] == 0
+    with db.SessionLocal() as s:
+        assert s.query(Submission).count() == 0
+
+
+def test_reject_and_rate_limit(client, editor):
+    sid = client.post("/api/submissions", json={"kind": "correction", "person": "atif-mian-princeton-university",
+                                                "message": "wrong university"}).json()["id"]
+    r = client.post(f"/api/admin/submissions/{sid}/reject", headers=editor, json={"note": "source says otherwise"})
+    assert r.status_code == 200 and r.json()["status"] == "rejected"
+    for _ in range(4):
+        client.post("/api/submissions", json={"kind": "correction", "person": "atif-mian-princeton-university",
+                                              "message": "again"})
+    assert client.post("/api/submissions", json={"kind": "correction", "person": "atif-mian-princeton-university",
+                                                 "message": "again"}).status_code == 429
+
+
+def test_public_never_shows_contact_email(client):
+    client.post("/api/submissions", json={"kind": "new", "changes": NEW_PERSON, "contact_email": "hidden@example.org"})
+    for path in ("/api/people?q=atif", "/api/people/atif-mian-princeton-university", "/api/meta"):
+        assert "hidden@example.org" not in client.get(path).text
+
+
+def test_simultaneous_edits_queue_instead_of_failing(client, editor):
+    errors, slugs = [], ["atif-mian-princeton-university", "bilal-mansoor-texas-a-m-university-college-station"]
+
+    def edit(i):
+        try:
+            for n in range(5):
+                r = client.patch(f"/api/admin/people/{slugs[i % 2]}", headers=editor, json={"research": f"topic {i}-{n}"})
+                if r.status_code != 200:
+                    errors.append(r.status_code)
+        except Exception as e:  # noqa: BLE001
+            errors.append(repr(e))
+
+    threads = [threading.Thread(target=edit, args=(i,)) for i in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
