@@ -43,7 +43,7 @@ DATA = ROOT / "data.js"
 OUT = ROOT / "supervision.js"
 INDEX = ROOT / "index.html"
 
-AGENT = "Mozilla/5.0 (compatible; rabta-directory/1.0; checks public profile pages)"
+AGENT = "Mozilla/5.0 (compatible; humwatan-directory/1.0; checks public profile pages)"
 UA = {"User-Agent": AGENT, "Accept": "text/html,application/xhtml+xml"}
 PER_HOST_DELAY = 1.0
 MAX_CRAWL_DELAY = 10.0

@@ -32,7 +32,7 @@ DATA = ROOT / "data.js"
 OUT = ROOT / "grants.js"
 INDEX = ROOT / "index.html"
 TODAY = date.today()
-UA = {"User-Agent": "Mozilla/5.0 (compatible; rabta-directory/1.0; checks public grant records)",
+UA = {"User-Agent": "Mozilla/5.0 (compatible; humwatan-directory/1.0; checks public grant records)",
       "Accept": "application/json"}
 SHOW = 3  # grants kept per person
 

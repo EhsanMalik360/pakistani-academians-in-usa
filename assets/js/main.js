@@ -16,7 +16,7 @@ function initTheme() {
   btn.addEventListener("click", () => {
     const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    store("rabta.theme", next);
+    store("humwatan.theme", next);
     label();
   });
   label();

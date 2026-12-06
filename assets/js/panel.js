@@ -207,7 +207,7 @@ function step(dir) {
 
 export function initPanel() {
   // Papers load after the page; if someone's panel is already open when they arrive, show them.
-  window.addEventListener("rabta:publications", () => {
+  window.addEventListener("humwatan:publications", () => {
     if (mode === "prof" && current?.pb) {
       const top = $("#panel-body").scrollTop;
       openProfessor(current.id, list);
