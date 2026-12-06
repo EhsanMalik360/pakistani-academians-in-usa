@@ -1,7 +1,7 @@
 import { STATE_NAMES } from "./utils.js";
 
 export const META = window.DIRECTORY_META || {};
-export const CONFIG = window.RABTA_CONFIG || {};
+export const CONFIG = window.HUMWATAN_CONFIG || {};
 /** Who their own university profile says is accepting PhD students; see scripts/build_supervision.py. */
 export const SUPERVISION = Object.assign({ checked: "", people: {}, links: {} }, window.SUPERVISION);
 export const GRANTS = Object.assign({ checked: "", people: {} }, window.GRANTS);
@@ -177,7 +177,7 @@ function attachPublications() {
   lastQ = null;
 }
 attachPublications();
-window.addEventListener("rabta:publications", attachPublications);
+window.addEventListener("humwatan:publications", attachPublications);
 // Older share links to a duplicate spelling that has since been merged still open the right person.
 for (const [old, id] of Object.entries(META.aliases || {})) if (!byId.has(old) && byId.has(id)) byId.set(old, byId.get(id));
 

@@ -18,7 +18,7 @@ from ..models import PakistanInstitution, Person, SiteMeta, SlugAlias
 router = APIRouter(prefix="/site", tags=["site files"])
 
 DATA_HEADER = (
-    "// Student-facing directory data, served by the Rabta API from its database.\n"
+    "// Student-facing directory data, served by the Humwatan API from its database.\n"
     "// Fields: n = name, u = university, d = department, t = title, c = field,\n"
     "// r = research area, k = connection to Pakistan (from a public source),\n"
     "// a = Pakistani institutions attended, s = status (active | emeritus | adjunct | visiting),\n"
@@ -100,9 +100,9 @@ def build_publications_js(db: Session) -> str:
                               "w": [{"t": w.title, "y": w.year, "v": w.venue, "u": w.url} for w in p.publications]}
     payload = {"checked": _meta(db).get("publications_checked") or "", "people": people}
     return ("// Latest publications, from OpenAlex (openalex.org), matched by name, university and research field.\n"
-            "// Served by the Rabta API from its database.\n"
+            "// Served by the Humwatan API from its database.\n"
             f"window.PUBLICATIONS = {_dumps(payload)};\n"
-            'window.dispatchEvent(new Event("rabta:publications"));\n')
+            'window.dispatchEvent(new Event("humwatan:publications"));\n')
 
 
 def build_grants_js(db: Session) -> str:
@@ -110,7 +110,7 @@ def build_grants_js(db: Session) -> str:
               for p in _people(db) if p.grants}
     payload = {"checked": _meta(db).get("grants_checked") or "", "people": people}
     return ("// Who leads an active research grant, from NIH, NSF, UKRI and ARC records.\n"
-            "// Served by the Rabta API from its database.\n"
+            "// Served by the Humwatan API from its database.\n"
             f"window.GRANTS = {_dumps(payload)};\n")
 
 
@@ -123,7 +123,7 @@ def build_supervision_js(db: Session) -> str:
                 links[p.slug] = p.supervision_url
     payload = {"checked": _meta(db).get("supervision_checked") or "", "people": people, "links": links}
     return ("// Who says they are accepting PhD students, read from their own university profile.\n"
-            "// Served by the Rabta API from its database.\n"
+            "// Served by the Humwatan API from its database.\n"
             f"window.SUPERVISION = {_dumps(payload)};\n")
 
 

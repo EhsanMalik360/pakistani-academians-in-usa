@@ -1,4 +1,4 @@
-# Rabta web (Next.js)
+# Humwatan web (Next.js)
 
 The public site, served by Next.js. It is the static site's page **unchanged**: the same HTML, the same
 `assets/css` and `assets/js` files, the same 404 page. The only difference is where the data comes from:
@@ -31,8 +31,8 @@ See [deploy/README.md](../deploy/README.md): nginx, the two services, HTTPS, upd
 
 | Variable        | Default                                                       | What it is                                           |
 |-----------------|---------------------------------------------------------------|------------------------------------------------------|
-| `RABTA_API_URL` | `http://127.0.0.1:8010`                                       | Where the API runs. Read when you build: rebuild after changing it. |
-| `SITE_URL`      | `https://ehsanmalik360.github.io/pakistani-academians-in-usa/` | The public address, for the canonical link, sitemap and robots.txt. Set it to the new domain before building. |
+| `HUMWATAN_API_URL` | `http://127.0.0.1:8010`                                       | Where the API runs. Read when you build: rebuild after changing it. |
+| `SITE_URL`      | `https://humwatan.org/` | The public address, for the canonical link, sitemap and robots.txt. |
 
 ## Where things are
 
@@ -46,6 +46,6 @@ To change the page, edit these copies the same way you would have edited the sta
 
 ## Forms
 
-The suggestion and correction forms still post to FormSubmit, exactly as before (`RABTA_CONFIG.submitTo` in
+The suggestion and correction forms still post to FormSubmit, exactly as before (`HUMWATAN_CONFIG.submitTo` in
 `app/home-body.html`). The API already has a review queue at `POST /api/submissions`; pointing the forms at it,
 so suggestions land in the database instead of an inbox, is a small follow-up change to `assets/js`.

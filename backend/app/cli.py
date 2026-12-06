@@ -3,7 +3,7 @@
     python -m app.cli import-legacy            # load the static site's data files (once)
     python -m app.cli create-user --email you@example.org --role admin
     python -m app.cli reindex                  # rebuild the search index
-    python -m app.cli backup backups/rabta.sqlite3   # consistent copy, safe while the site runs
+    python -m app.cli backup backups/humwatan.sqlite3   # consistent copy, safe while the site runs
 """
 import argparse
 import getpass
@@ -52,8 +52,8 @@ def main(argv=None):
         print(json.dumps(result, indent=2))
 
     elif args.command == "create-user":
-        # The password comes from RABTA_PASSWORD (for scripts) or a prompt, never the command line.
-        password = os.environ.get("RABTA_PASSWORD") or getpass.getpass("Password (12+ characters): ")
+        # The password comes from HUMWATAN_PASSWORD (for scripts) or a prompt, never the command line.
+        password = os.environ.get("HUMWATAN_PASSWORD") or getpass.getpass("Password (12+ characters): ")
         if len(password) < 12:
             sys.exit("The password must be at least 12 characters.")
         with db.write_session() as s:

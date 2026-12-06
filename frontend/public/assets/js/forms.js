@@ -27,14 +27,14 @@ function suggestFields(prefs) {
 
 function correctFields(p, prefs) {
   return `
-    ${field({ name: "listing", label: "Which listing?", required: true, wide: true, list: "rabta-names", value: p ? `${p.n} (${p.u})` : "", placeholder: "Start typing a name" })}
+    ${field({ name: "listing", label: "Which listing?", required: true, wide: true, list: "humwatan-names", value: p ? `${p.n} (${p.u})` : "", placeholder: "Start typing a name" })}
     ${field({ name: "details", label: "What should change?", type: "textarea", required: true, wide: true, placeholder: "e.g. new title or university, or remove this listing. A link to the correct details helps." })}
     ${field({ name: "email", label: "Your email", type: "email", required: true, wide: true, value: prefs.email || "", autocomplete: "email", hint: "So we can confirm the request with you." })}
     <label class="ff wide ff-check"><input type="checkbox" name="is_professor" value="yes"> I am this professor, or I’m writing on their behalf</label>`;
 }
 
 function formHtml(type, p) {
-  const prefs = store("rabta.contact") || {};
+  const prefs = store("humwatan.contact") || {};
   const configured = Boolean(CONFIG.submitTo);
   return `
     <div class="form-head">
@@ -44,7 +44,7 @@ function formHtml(type, p) {
         ? "Tell us what to change. Removals are handled promptly."
         : "Send their name and profile link. We’ll check it and add them."}</p>
     </div>
-    ${configured ? "" : `<p class="form-note">Submissions aren’t switched on yet. The site owner needs to add an email address in <code>RABTA_CONFIG.submitTo</code>.</p>`}
+    ${configured ? "" : `<p class="form-note">Submissions aren’t switched on yet. The site owner needs to add an email address in <code>HUMWATAN_CONFIG.submitTo</code>.</p>`}
     <form class="rform" novalidate data-type="${type}">
       <div class="rform-grid">
         ${type === "correct" ? correctFields(p, prefs) : suggestFields(prefs)}
@@ -58,7 +58,7 @@ function formHtml(type, p) {
         </button>
       </div>
     </form>
-    <datalist id="rabta-names">${type === "correct" ? people.map((x) => `<option value="${esc(x.n)} (${esc(x.u)})"></option>`).join("") : ""}</datalist>`;
+    <datalist id="humwatan-names">${type === "correct" ? people.map((x) => `<option value="${esc(x.n)} (${esc(x.u)})"></option>`).join("") : ""}</datalist>`;
 }
 
 function successHtml(type) {
@@ -99,7 +99,7 @@ async function submit(form) {
   const button = $("button[type=submit]", form);
   if ($("input[name=_honey]", form).value) return { ok: true };
 
-  const last = store("rabta.lastSubmit") || 0;
+  const last = store("humwatan.lastSubmit") || 0;
   if (Date.now() - last < COOLDOWN_MS) {
     status.textContent = "Please wait a few seconds before sending another message.";
     return { ok: false };
@@ -109,8 +109,8 @@ async function submit(form) {
   delete data._honey;
   const payload = {
     _subject: type === "correct"
-      ? `Rabta correction or removal: ${data.listing || ""}`
-      : `Rabta suggestion: ${data.professor || ""}`,
+      ? `Humwatan correction or removal: ${data.listing || ""}`
+      : `Humwatan suggestion: ${data.professor || ""}`,
     _template: "table",
     _captcha: "false",
     "Request type": type === "correct" ? "Correction / removal" : "Suggest a professor",
@@ -130,8 +130,8 @@ async function submit(form) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || String(body.success) === "false") throw new Error(body.message || `Status ${res.status}`);
-    store("rabta.lastSubmit", Date.now());
-    if (data.email) store("rabta.contact", { email: data.email });
+    store("humwatan.lastSubmit", Date.now());
+    if (data.email) store("humwatan.contact", { email: data.email });
     return { ok: true };
   } catch (err) {
     status.textContent = /activat/i.test(err.message)

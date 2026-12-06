@@ -1,4 +1,4 @@
-# Rabta API
+# Humwatan API
 
 FastAPI + SQLite backend for the directory. The Next.js frontend (to come) reads from it; editors use its
 `/api/admin` endpoints to add, edit and review.
@@ -66,7 +66,7 @@ Editors (`Authorization: Bearer <token>` from `POST /api/auth/login`):
   other, so simultaneous edits queue instead of failing.
 - On the server, run uvicorn with `--workers 2 --proxy-headers`. The sign-in and suggestion rate limits live in
   memory in each worker, so with two workers they are effectively twice as generous. That's fine at this scale.
-- Back up with `python -m app.cli backup backups/rabta-$(date +%F).sqlite3` (safe while the site runs) and copy the
+- Back up with `python -m app.cli backup backups/humwatan-$(date +%F).sqlite3` (safe while the site runs) and copy the
   file off the server nightly.
 - Moving to PostgreSQL later means changing the connection in `db.py`, dropping the FTS5 search for Postgres
   full-text search, and copying the data across.

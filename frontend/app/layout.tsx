@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 const THEME_SCRIPT = `
   (function () {
     try {
-      var t = localStorage.getItem("rabta.theme");
+      var t = localStorage.getItem("humwatan.theme");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch (e) {}
   })();

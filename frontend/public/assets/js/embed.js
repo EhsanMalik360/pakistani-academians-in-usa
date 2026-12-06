@@ -1,4 +1,4 @@
-/* Rabta: "Show your alumni on your website", the embed-code view for widget.html. */
+/* Humwatan: "Show your alumni on your website", the embed-code view for widget.html. */
 import { $, $$, esc, copyText, toast, shortSchool, ICONS } from "./utils.js";
 import { openView } from "./panel.js";
 

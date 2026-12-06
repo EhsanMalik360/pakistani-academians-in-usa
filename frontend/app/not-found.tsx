@@ -13,7 +13,7 @@ const ICON =
 export default function NotFound() {
   return (
     <>
-      <title>Page not found | Rabta</title>
+      <title>Page not found | Humwatan</title>
       <meta name="robots" content="noindex" />
       <meta name="theme-color" content="#08130E" />
       <link rel="icon" href={ICON} />
@@ -25,7 +25,7 @@ export default function NotFound() {
         href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap"
       />
       <style dangerouslySetInnerHTML={{ __html: STYLE }} />
-      <div id="rabta-404" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: BODY }} />
+      <div id="humwatan-404" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: BODY }} />
       {/* Offers "Search for …" from the missing address. Runs once React has taken over the page. */}
       <Script id="not-found-search" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: SCRIPT }} />
     </>

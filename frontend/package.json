@@ -1,5 +1,5 @@
 {
-  "name": "rabta-frontend",
+  "name": "humwatan-frontend",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3010",

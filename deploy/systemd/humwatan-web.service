@@ -1,0 +1,25 @@
+# The Humwatan site (Next.js), on 127.0.0.1:3010. Serves the page; nginx sends API calls straight to the API.
+
+[Unit]
+Description=Humwatan site (Next.js)
+After=network.target humwatan-api.service
+
+[Service]
+User=humwatan
+Group=humwatan
+WorkingDirectory=/srv/humwatan/app/frontend
+EnvironmentFile=/etc/humwatan/humwatan.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3010
+Restart=always
+RestartSec=3
+
+# Can write only to its own build cache.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/humwatan/app/frontend/.next
+
+[Install]
+WantedBy=multi-user.target

@@ -1,19 +1,19 @@
-# The Rabta API (FastAPI + SQLite), on 127.0.0.1:8010. nginx is the only thing that talks to it.
-# Install: sudo cp /srv/rabta/app/deploy/systemd/*.service /srv/rabta/app/deploy/systemd/*.timer /etc/systemd/system/
+# The Humwatan API (FastAPI + SQLite), on 127.0.0.1:8010. nginx is the only thing that talks to it.
+# Install: sudo cp /srv/humwatan/app/deploy/systemd/*.service /srv/humwatan/app/deploy/systemd/*.timer /etc/systemd/system/
 
 [Unit]
-Description=Rabta API (FastAPI)
+Description=Humwatan API (FastAPI)
 After=network.target
 
 [Service]
-User=rabta
-Group=rabta
-WorkingDirectory=/srv/rabta/app/backend
-EnvironmentFile=/etc/rabta/rabta.env
+User=humwatan
+Group=humwatan
+WorkingDirectory=/srv/humwatan/app/backend
+EnvironmentFile=/etc/humwatan/humwatan.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 # Two workers share the database safely (SQLite WAL). --proxy-headers takes the visitor's address from nginx,
 # so the sign-in and suggestion rate limits count per visitor rather than per server.
-ExecStart=/srv/rabta/app/backend/.venv/bin/uvicorn app.main:create_app --factory \
+ExecStart=/srv/humwatan/app/backend/.venv/bin/uvicorn app.main:create_app --factory \
     --host 127.0.0.1 --port 8010 --workers 2 \
     --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=always
@@ -24,7 +24,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/rabta/data
+ReadWritePaths=/srv/humwatan/data
 
 [Install]
 WantedBy=multi-user.target

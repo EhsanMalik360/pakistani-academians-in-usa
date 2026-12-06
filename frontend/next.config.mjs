@@ -1,6 +1,6 @@
 // The API (FastAPI) runs beside this app. Its data files are served at the addresses the page's scripts have
 // always used, so the scripts in public/assets/js are unchanged copies of the static site's.
-const API = (process.env.RABTA_API_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
+const API = (process.env.HUMWATAN_API_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
