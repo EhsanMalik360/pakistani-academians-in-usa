@@ -31,7 +31,7 @@ def _list(value: str) -> list[str]:
 
 
 # The Postgres database (Supabase): its connection string, e.g.
-# postgresql://postgres.<project>:<password>@aws-0-us-east-1.pooler.supabase.com:5432/postgres
+# postgresql://postgres.<project>:<password>@aws-1-us-west-2.pooler.supabase.com:5432/postgres
 DATABASE_URL = os.environ.get("HUMWATAN_DATABASE_URL", "")
 
 # The schema the tables live in. Not "public", so Supabase's automatic Data API never exposes them.
