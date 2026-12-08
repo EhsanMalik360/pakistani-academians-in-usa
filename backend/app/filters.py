@@ -63,7 +63,7 @@ def conditions(f: PeopleFilter, skip: str | None = None) -> list:
         if mq is None:
             c.append(Person.id.is_(None))  # only punctuation typed: nothing matches
         else:
-            c.append(Person.id.in_(select(search.matches(mq).subquery().c.rowid)))
+            c.append(Person.id.in_(select(search.matches(mq).subquery().c.person_id)))
     for name, column in (("country", Institution.country), ("region", Institution.region),
                          ("field", Person.field), ("role", Person.role), ("status", Person.status),
                          ("link", Person.link_type), ("tier", Institution.tier)):

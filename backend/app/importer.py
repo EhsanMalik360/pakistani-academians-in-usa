@@ -14,7 +14,7 @@ from . import search
 from .constants import FIELDS, LINK_TYPES, ROLES, STATUSES
 from .models import (Grant, Institution, PakistanInstitution, Person, PersonPakistanLink, Publication, SiteMeta,
                      SlugAlias)
-from .text import short_school, slugify, sort_name, unique_slug
+from .text import short_school, slugify, sort_name
 
 
 def read_js_value(path: Path, name: str):
@@ -26,6 +26,16 @@ def read_js_value(path: Path, name: str):
         start += 1
     value, _ = json.JSONDecoder().raw_decode(text, start)
     return value
+
+
+def _unique(used: set[str], base: str) -> str:
+    """base, or base-2, base-3, ...: the same addresses text.unique_slug gives, worked out here instead of with a
+    query per row, since the tables start empty."""
+    slug, i = base, 2
+    while slug in used:
+        slug, i = f"{base}-{i}", i + 1
+    used.add(slug)
+    return slug
 
 
 def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
@@ -56,29 +66,29 @@ def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
 
     # Institutions abroad.
     institutions: dict[str, Institution] = {}
+    used: set[str] = set()
     for p in people:
         if p["u"] not in institutions:
             inst = Institution(name=p["u"], country=p.get("co") or "US", region=p.get("st") or "",
-                               slug=unique_slug(db, Institution.slug, slugify(p["u"], 90) or "institution"))
+                               slug=_unique(used, slugify(p["u"], 90) or "institution"))
             db.add(inst)
-            db.flush()
             institutions[p["u"]] = inst
+    db.flush()
 
     # Pakistani institutions: the widget's addresses first, so its links keep working.
     schools: dict[str, PakistanInstitution] = {}
+    school_slugs: set[str] = set()
     for row in widget_index:
         inst = PakistanInstitution(name=row["school"], short_name=short_school(row["school"]), slug=row["slug"])
         db.add(inst)
         schools[row["school"]] = inst
-    db.flush()
+        school_slugs.add(row["slug"])
 
     def school(name: str) -> PakistanInstitution:
         if name not in schools:
             inst = PakistanInstitution(name=name, short_name=short_school(name),
-                                       slug=unique_slug(db, PakistanInstitution.slug,
-                                                        slugify(short_school(name)) or "school"))
+                                       slug=_unique(school_slugs, slugify(short_school(name)) or "school"))
             db.add(inst)
-            db.flush()
             schools[name] = inst
         return schools[name]
 

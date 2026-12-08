@@ -3,13 +3,13 @@
     python -m app.cli import-legacy            # load the static site's data files (once)
     python -m app.cli create-user --email you@example.org --role admin
     python -m app.cli reindex                  # rebuild the search index
-    python -m app.cli backup backups/humwatan.sqlite3   # consistent copy, safe while the site runs
+
+The database is HUMWATAN_DATABASE_URL (from the environment or backend/.env). Supabase backs it up daily.
 """
 import argparse
 import getpass
 import json
 import os
-import sqlite3
 import sys
 from pathlib import Path
 
@@ -24,7 +24,6 @@ from .security import hash_password
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m app.cli")
-    parser.add_argument("--db", type=Path, default=config.DATABASE_PATH, help="SQLite file (default: %(default)s)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("import-legacy", help="Import data.js, publications.js, grants.js and supervision.js")
@@ -38,11 +37,8 @@ def main(argv=None):
 
     sub.add_parser("reindex", help="Rebuild the full-text search index")
 
-    p = sub.add_parser("backup", help="Write a consistent copy of the database")
-    p.add_argument("out", type=Path)
-
     args = parser.parse_args(argv)
-    db.configure(args.db)
+    db.configure(config.DATABASE_URL, config.DATABASE_SCHEMA)
     db.init_db()
 
     if args.command == "import-legacy":
@@ -69,15 +65,6 @@ def main(argv=None):
             n = search.rebuild(s)
             s.commit()
         print(f"Indexed {n} people")
-
-    elif args.command == "backup":
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        src, dst = sqlite3.connect(args.db), sqlite3.connect(args.out)
-        with dst:
-            src.backup(dst)
-        src.close()
-        dst.close()
-        print(f"Backed up to {args.out}")
 
 
 if __name__ == "__main__":

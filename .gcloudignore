@@ -1,0 +1,9 @@
+# What `gcloud builds submit` leaves out of the upload. Everything git ignores (master.xlsx, .env files,
+# the API key, databases) is left out too.
+#!include:.gitignore
+.git
+.gitignore
+.gcloudignore
+.claude/
+**/node_modules/
+**/.venv/

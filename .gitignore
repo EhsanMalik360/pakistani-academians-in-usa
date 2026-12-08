@@ -4,8 +4,11 @@
 __pycache__/
 # API keys
 .openalex_key
-# Backend: local virtualenv and the SQLite database (it holds editors' accounts and suggestions)
+# Backend: local virtualenv, settings (the database password) and the old SQLite database
 backend/.venv/
+.env
+.env.*
+!.env.example
 backend/data/
 *.sqlite3
 *.sqlite3-*

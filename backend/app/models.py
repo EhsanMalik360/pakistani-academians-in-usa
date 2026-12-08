@@ -1,7 +1,8 @@
 """Database tables."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -17,7 +18,7 @@ class Institution(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True)
-    name: Mapped[str] = mapped_column(String(255), unique=True)
+    name: Mapped[str] = mapped_column(String(255, collation="C"), unique=True)  # lists sort byte by byte, as always
     country: Mapped[str] = mapped_column(String(2), index=True)
     region: Mapped[str] = mapped_column(String(10), default="", index=True)  # US state or e.g. GB-ENG
     tier: Mapped[str | None] = mapped_column(String(10), index=True)          # R1, R2, RCU, ...
@@ -31,7 +32,7 @@ class PakistanInstitution(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(80), unique=True)
-    name: Mapped[str] = mapped_column(String(255), unique=True)
+    name: Mapped[str] = mapped_column(String(255, collation="C"), unique=True)
     short_name: Mapped[str] = mapped_column(String(255))
 
 
@@ -55,7 +56,8 @@ class Person(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     name: Mapped[str] = mapped_column(String(255))
-    sort_name: Mapped[str] = mapped_column(String(255), index=True)  # surname first
+    # Surname first. Sorted byte by byte ("C"), as the static site always was, whatever the server's language.
+    sort_name: Mapped[str] = mapped_column(String(255, collation="C"), index=True)
     title: Mapped[str] = mapped_column(Text, default="")
     department: Mapped[str] = mapped_column(Text, default="")
     field: Mapped[str] = mapped_column(String(60), index=True)       # one of constants.FIELDS
@@ -121,8 +123,18 @@ class SlugAlias(Base):
     """An old profile address that now points to another person, so old links keep working."""
     __tablename__ = "slug_aliases"
 
-    old_slug: Mapped[str] = mapped_column(String(100), primary_key=True)
+    old_slug: Mapped[str] = mapped_column(String(100, collation="C"), primary_key=True)
     person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"))
+
+
+class PersonSearch(Base):
+    """Each person's searchable words, weighted: name most, then university and Pakistan links, then the rest.
+    Kept up to date by search.index_person."""
+    __tablename__ = "person_search"
+    __table_args__ = (Index("ix_person_search_doc", "doc", postgresql_using="gin"),)
+
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), primary_key=True)
+    doc: Mapped[str] = mapped_column(TSVECTOR)
 
 
 class DataVersion(Base):
@@ -199,3 +211,15 @@ class ChangeLog(Base):
     before: Mapped[dict | None] = mapped_column(JSON)
     after: Mapped[dict | None] = mapped_column(JSON)
     at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class RateHit(Base):
+    """One attempt counted by a rate limit (failed sign-ins, suggestions). Kept in the database so every copy
+    of the API counts the same attempts. Old rows are deleted as new ones arrive."""
+    __tablename__ = "rate_hits"
+    __table_args__ = (Index("ix_rate_hits_bucket_key_at", "bucket", "key", "at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bucket: Mapped[str] = mapped_column(String(20))
+    key: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

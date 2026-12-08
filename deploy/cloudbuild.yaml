@@ -1,0 +1,89 @@
+# Builds and deploys both services to Cloud Run: the API first, then the site, which needs the API's address.
+#
+#   Every push to the production branch: a Cloud Build trigger runs this file (see deploy/README.md).
+#   By hand, from the repository folder:  gcloud builds submit --config deploy/cloudbuild.yaml .
+#
+# Settings that are the same on every deploy live here, so the services always match this file.
+
+substitutions:
+  _REGION: us-east4                     # Northern Virginia, next to Supabase's us-east-1
+  _SITE_URL: https://humwatan.org/
+  _CORS_ORIGIN: https://humwatan.org
+
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/humwatan-deploy@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+  dynamicSubstitutions: true
+
+steps:
+  # ---------- the API ----------
+  - id: api-image
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, "${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/api:$BUILD_ID", backend]
+
+  - id: api-push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/api:$BUILD_ID"]
+
+  - id: api-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - humwatan-api
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/api:$BUILD_ID
+      - --region=${_REGION}
+      - --service-account=humwatan-api@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --set-secrets=HUMWATAN_DATABASE_URL=humwatan-database-url:latest
+      - --set-env-vars=HUMWATAN_PROXY_HOPS=1,HUMWATAN_CORS_ORIGINS=${_CORS_ORIGIN}
+      - --cpu=1
+      - --memory=512Mi
+      - --concurrency=40
+      - --min-instances=0
+      - --max-instances=3        # each copy holds up to 10 database connections
+      - --cpu-boost              # faster cold starts
+
+  - id: api-url
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - gcloud run services describe humwatan-api --region=${_REGION} --format='value(status.url)' > /workspace/api_url && cat /workspace/api_url
+
+  # ---------- the site ----------
+  - id: web-image
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - >-
+        docker build
+        --build-arg HUMWATAN_API_URL="$$(cat /workspace/api_url)"
+        --build-arg SITE_URL=${_SITE_URL}
+        -t ${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/web:$BUILD_ID frontend
+
+  - id: web-push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/web:$BUILD_ID"]
+
+  - id: web-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - humwatan-web
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/humwatan/web:$BUILD_ID
+      - --region=${_REGION}
+      - --service-account=humwatan-web@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --cpu=1
+      - --memory=512Mi
+      - --concurrency=80
+      - --min-instances=0        # 1 removes the few-second wait after a quiet spell, for a few dollars a month
+      - --max-instances=3
+      - --cpu-boost
+
+timeout: 1200s

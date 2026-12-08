@@ -1,8 +1,9 @@
-"""SQLite connection, tuned for a website: many readers, occasional writers."""
-from pathlib import Path
+"""The Postgres connection (Supabase in production)."""
+import re
+from urllib.parse import quote
 
 from sqlalchemy import create_engine, event, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -12,33 +13,53 @@ class Base(DeclarativeBase):
 
 SessionLocal = sessionmaker(autoflush=False, expire_on_commit=False)
 engine: Engine | None = None
+schema: str = "humwatan"
+
+# Every write takes this lock for its transaction, so edits run one after another, as they did on SQLite:
+# two people adding the same name at once get different addresses instead of an error. Writes are rare.
+_WRITE_LOCK = 735_017
 
 
-def configure(path: Path) -> Engine:
-    """Point the app at a database file, creating its folder if needed."""
-    global engine
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _quote_password(url: str) -> str:
+    """Percent-encode the password if it holds characters a URL can't (Supabase passwords can contain @, / or #).
+    The last @ before the host ends the password, so it can be found even unencoded."""
+    scheme, sep, rest = url.partition("://")
+    userinfo, at, host = rest.rpartition("@")
+    user, colon, password = userinfo.partition(":")
+    if not (sep and at and colon) or not any(c in password for c in "@/?#[]"):
+        return url
+    return f"{scheme}://{user}:{quote(password, safe='')}@{host}"
+
+
+def _sqlalchemy_url(url: str):
+    """Supabase gives postgresql:// addresses; SQLAlchemy needs to be told to use psycopg 3."""
+    if not url:
+        raise RuntimeError("Set HUMWATAN_DATABASE_URL to the database's connection string (see backend/README.md).")
+    u = make_url(_quote_password(url.strip()))
+    if u.drivername in ("postgres", "postgresql"):
+        u = u.set(drivername="postgresql+psycopg")
+    if u.port == 6543:
+        # The transaction pooler hands each statement to any connection, which loses the schema setting below.
+        raise RuntimeError("Use Supabase's session pooler (port 5432) or the direct connection, not port 6543.")
+    return u
+
+
+def configure(url: str, schema_name: str = "humwatan") -> Engine:
+    """Point the app at a database and the schema its tables live in."""
+    global engine, schema
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", schema_name):
+        raise ValueError(f"Not a usable schema name: {schema_name!r}")
     if engine is not None:
         engine.dispose()
-    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    schema = schema_name
+    engine = create_engine(_sqlalchemy_url(url), pool_size=5, max_overflow=5, pool_pre_ping=True,
+                           pool_recycle=300)
 
     @event.listens_for(engine, "connect")
     def _on_connect(dbapi_conn, _record):
-        # Let SQLAlchemy, not the driver, decide when transactions start (see _on_begin).
-        dbapi_conn.isolation_level = None
-        cur = dbapi_conn.cursor()
-        cur.execute("PRAGMA journal_mode=WAL")      # readers never wait for a writer
-        cur.execute("PRAGMA synchronous=NORMAL")    # safe with WAL, much faster
-        cur.execute("PRAGMA foreign_keys=ON")
-        cur.execute("PRAGMA busy_timeout=15000")    # a second writer waits up to 15 s instead of failing
-        cur.close()
-
-    @event.listens_for(engine, "begin")
-    def _on_begin(conn):
-        # Writes take the write lock up front, so two edits at once queue instead of failing.
-        immediate = conn.get_execution_options().get("sqlite_immediate", False)
-        conn.exec_driver_sql("BEGIN IMMEDIATE" if immediate else "BEGIN")
+        with dbapi_conn.cursor() as cur:
+            cur.execute(f'SET search_path TO "{schema_name}"')
+        dbapi_conn.commit()
 
     SessionLocal.configure(bind=engine)
     return engine
@@ -55,7 +76,7 @@ def _bump_data_version(session, _ctx, _instances):
     if any(isinstance(o, public) for group in (session.new, session.dirty, session.deleted) for o in group):
         session.info["data_bumped"] = True
         session.execute(text("INSERT INTO data_version (id, n) VALUES (1, 1) "
-                             "ON CONFLICT (id) DO UPDATE SET n = n + 1"))
+                             "ON CONFLICT (id) DO UPDATE SET n = data_version.n + 1"))
 
 
 @event.listens_for(Session, "after_commit")
@@ -69,13 +90,28 @@ def data_version(db: Session) -> int:
 
 
 def init_db() -> None:
-    """Create any missing tables, including the full-text search index."""
+    """Create the schema and any missing tables. Row-level security is switched on for every table with no
+    rules, so Supabase's anon and authenticated roles can read nothing even if the schema is ever exposed.
+    The API connects as the tables' owner, which the rules don't apply to."""
     from . import models  # noqa: F401  (registers the tables)
-    from .search import create_search_index
 
+    run_script(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
     Base.metadata.create_all(engine)
-    with engine.begin() as conn:
-        create_search_index(conn)
+    run_script(";\n".join(f'ALTER TABLE "{t.name}" ENABLE ROW LEVEL SECURITY' for t in Base.metadata.sorted_tables))
+
+
+def run_script(sql: str, on: Engine | None = None) -> None:
+    """Several statements, sent together in one round trip and one transaction (no parameters, so psycopg
+    sends them as one simple query). For setup only: nothing typed by a visitor ever goes in here."""
+    with (on or engine).connect() as conn:
+        raw = conn.connection.dbapi_connection
+        with raw.cursor() as cur:
+            cur.execute(sql)
+        raw.commit()
+
+
+def _lock_for_writing(db: Session) -> None:
+    db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _WRITE_LOCK})
 
 
 def get_db():
@@ -91,7 +127,7 @@ def get_write_db():
     """A session for a request that changes data: it holds the write lock for its transaction."""
     db = SessionLocal()
     try:
-        db.connection(execution_options={"sqlite_immediate": True})
+        _lock_for_writing(db)
         yield db
     finally:
         db.close()
@@ -100,7 +136,7 @@ def get_write_db():
 def write_session() -> Session:
     """The same, for scripts."""
     db = SessionLocal()
-    db.connection(execution_options={"sqlite_immediate": True})
+    _lock_for_writing(db)
     return db
 
 

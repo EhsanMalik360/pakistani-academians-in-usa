@@ -1,0 +1,10 @@
+.venv
+.env
+.env.*
+data
+tests
+scripts
+.pytest_cache
+**/__pycache__
+Dockerfile
+.dockerignore

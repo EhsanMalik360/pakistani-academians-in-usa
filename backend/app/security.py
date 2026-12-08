@@ -3,18 +3,16 @@ import base64
 import hashlib
 import hmac
 import secrets
-import time
-from collections import defaultdict, deque
 from datetime import timedelta
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from . import config
-from .db import get_db
-from .models import AuthSession, User, utcnow
+from .db import SessionLocal, get_db
+from .models import AuthSession, RateHit, User, utcnow
 
 # ---------- passwords (scrypt, from the standard library) ----------
 
@@ -90,33 +88,39 @@ def require_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
-# ---------- rate limits (in memory: fine for one server process) ----------
+# ---------- rate limits (in the database, so every copy of the API counts the same attempts) ----------
 
 class RateLimit:
-    def __init__(self, limit: int, seconds: int):
-        self.limit, self.seconds = limit, seconds
-        self.hits: dict[str, deque] = defaultdict(deque)
+    def __init__(self, bucket: str, limit: int, seconds: int):
+        self.bucket, self.limit, self.seconds = bucket, limit, seconds
 
-    def _trim(self, key: str) -> deque:
-        q, cutoff = self.hits[key], time.monotonic() - self.seconds
-        while q and q[0] < cutoff:
-            q.popleft()
-        return q
+    def _since(self):
+        return utcnow() - timedelta(seconds=self.seconds)
 
-    def blocked(self, key: str) -> bool:
-        return len(self._trim(key)) >= self.limit
+    def blocked(self, db: Session, key: str) -> bool:
+        n = db.scalar(select(func.count(RateHit.id)).where(
+            RateHit.bucket == self.bucket, RateHit.key == key, RateHit.at >= self._since()))
+        return n >= self.limit
 
     def hit(self, key: str) -> None:
-        self._trim(key).append(time.monotonic())
+        """Count an attempt. Saved at once, in its own transaction, so it counts even if the request fails."""
+        with SessionLocal() as s:
+            s.execute(delete(RateHit).where(RateHit.bucket == self.bucket, RateHit.at < self._since()))
+            s.add(RateHit(bucket=self.bucket, key=key[:64]))
+            s.commit()
 
-    def reset(self) -> None:
-        self.hits.clear()
 
-
-failed_logins = RateLimit(limit=10, seconds=15 * 60)
-submissions = RateLimit(limit=5, seconds=10 * 60)
+failed_logins = RateLimit("login", limit=10, seconds=15 * 60)
+submissions = RateLimit("suggest", limit=5, seconds=10 * 60)
 
 
 def client_ip(request: Request) -> str:
-    # Behind Cloudflare or a proxy, run uvicorn with --proxy-headers so this is the visitor's address.
+    """The visitor's address. Behind proxies that each add the address they saw to X-Forwarded-For (Cloud Run's
+    front end adds one), the trustworthy entry is that many from the end: anything before it the visitor could
+    have written themselves."""
+    hops = config.PROXY_HOPS
+    if hops > 0:
+        forwarded = [a.strip() for a in request.headers.get("x-forwarded-for", "").split(",") if a.strip()]
+        if len(forwarded) >= hops:
+            return forwarded[-hops]
     return request.client.host if request.client else "unknown"

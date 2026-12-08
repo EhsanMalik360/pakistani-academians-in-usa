@@ -25,7 +25,8 @@ npm run start      # http://127.0.0.1:3010
 
 ## Putting it on a server
 
-See [deploy/README.md](../deploy/README.md): nginx, the two services, HTTPS, updates and backups.
+See [deploy/README.md](../deploy/README.md): Cloud Run, Supabase, the domain and deploying on every push. The
+container build (`Dockerfile`) sets `NEXT_OUTPUT=standalone` and takes the API's address as a build argument.
 
 ## Settings
 

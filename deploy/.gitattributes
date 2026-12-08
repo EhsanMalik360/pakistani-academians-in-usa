@@ -1,2 +1,2 @@
-# Scripts and configs run on Linux: keep Unix line endings even when checked out on Windows.
+# Read by Cloud Build on Linux: keep Unix line endings even when checked out on Windows.
 * text eol=lf

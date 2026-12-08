@@ -4,6 +4,8 @@ const API = (process.env.HUMWATAN_API_URL || "http://127.0.0.1:8010").replace(/\
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The container build (Dockerfile) sets NEXT_OUTPUT=standalone: a small self-contained server for Cloud Run.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   devIndicators: false, // keep the page looking exactly as it does live, even in development
   agentRules: false,

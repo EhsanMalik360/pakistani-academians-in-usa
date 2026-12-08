@@ -13,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/login", response_model=LoginOut)
 def login(body: LoginIn, request: Request, db: Session = Depends(get_write_db)):
     ip = security.client_ip(request)
-    if security.failed_logins.blocked(ip):
+    if security.failed_logins.blocked(db, ip):
         raise HTTPException(429, "Too many failed sign-ins. Try again in 15 minutes.")
     user = security.check_login(db, body.email, body.password)
     if not user:

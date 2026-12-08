@@ -1,204 +1,158 @@
-# Deploying Humwatan to a VPS
-
-These steps set up Humwatan on a fresh Ubuntu 24.04 VPS (written for Hostinger KVM 1, but any Ubuntu server works).
-It runs alongside other apps on the same server.
+# Deploying Humwatan: Cloud Run + Supabase
 
 ```
-visitor ──HTTPS──▶ nginx ─┬─ /api/*, /data.js, /publications.js, ... ──▶ API (FastAPI)  127.0.0.1:8010 ──▶ SQLite
-                          └─ everything else ─────────────────────────▶ site (Next.js)  127.0.0.1:3010
+visitor ──HTTPS──▶ Cloud Run: humwatan-web (Next.js) ── /api/*, /data.js, ... ──▶ Cloud Run: humwatan-api (FastAPI)
+   humwatan.org                                                                          │
+                                                                                         ▼
+                                                                       Supabase Postgres, schema "humwatan"
 ```
 
-| On the server | What it is |
-|---|---|
-| `/srv/humwatan/app` | This repository, on the `production` branch |
-| `/srv/humwatan/data/humwatan.sqlite3` | The database |
-| `/srv/humwatan/backups` | Nightly database backups, 14 days kept |
-| `/etc/humwatan/humwatan.env` | Settings (from `deploy/humwatan.env.example`) |
-| `humwatan-api`, `humwatan-web`, `humwatan-backup.timer` | The services (from `deploy/systemd`) |
+| Piece | Where | What |
+|---|---|---|
+| The site | Cloud Run service `humwatan-web`, `us-east4` | `frontend/Dockerfile`. Passes data requests to the API. |
+| The API | Cloud Run service `humwatan-api`, `us-east4` | `backend/Dockerfile`. The only thing that talks to the database. |
+| The database | Supabase project in **East US (North Virginia)** | Tables in the `humwatan` schema, not `public`, so Supabase's Data API never serves them. |
+| The database password | Secret Manager: `humwatan-database-url` | Given to the API only. |
+| Deploys | `deploy/cloudbuild.yaml` | Builds and deploys both services on every push to `production`. |
 
-Everything runs as a `humwatan` user with no login, and each service can write only to its own folder.
+Both regions are in Northern Virginia, so each database query takes about a millisecond more than a local one.
 
-The site's address is **humwatan.org**; `www.humwatan.org` redirects to it.
+Below, replace `<project-id>` with your Google Cloud project's ID. Commands are for the
+[gcloud CLI](https://cloud.google.com/sdk/docs/install), signed in with `gcloud auth login`.
 
 ---
 
-## 1. Before you start
+## 1. Supabase
 
-- In Hostinger's panel, install **Ubuntu 24.04** on the VPS and note its IP address.
-- At humwatan.org's DNS, add **A records** for `humwatan.org` and `www.humwatan.org` pointing to that IP (AAAA
-  records too if the VPS has an IPv6 address). Wait until `ping humwatan.org` shows the VPS's IP.
-- Sign in: `ssh root@<VPS IP>`.
+1. Create a project at [supabase.com](https://supabase.com): region **East US (North Virginia)**, a strong
+   database password. Use the **Pro** plan for the live site: free projects pause after a week without much
+   activity and keep fewer backups.
+2. **Connect** (top of the dashboard) → **Session pooler** → copy the connection string and put the password in
+   it. It looks like `postgresql://postgres.<ref>:<password>@aws-0-us-east-1.pooler.supabase.com:5432/postgres`.
+   Use the session pooler (port 5432), not the transaction pooler (6543): the API refuses that one.
+3. Keep a second, free project for development and tests. Its connection string goes in `backend/.env` on your
+   computer. Never put the live one there except for step 2 below.
 
-## 2. Install the software
+## 2. Load the directory into the live database (once)
 
-```
-apt update && apt upgrade -y
-apt install -y git nginx python3-venv sqlite3 curl ufw certbot python3-certbot-nginx
-
-# Node.js 24 (Next.js needs 20.9 or newer)
-curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
-apt install -y nodejs
-
-# Firewall: SSH and web only
-ufw allow OpenSSH
-ufw allow 'Nginx Full'
-ufw --force enable
-```
-
-If the server already runs your other app, skip whatever is already installed. `ufw` keeps any rules that app
-needs, but check `ufw status` lists them.
-
-## 3. Create the user and folders
+From the `backend` folder on your computer, with the **live** connection string in `backend/.env`:
 
 ```
-adduser --system --group --home /srv/humwatan humwatan
-mkdir -p /srv/humwatan/data /srv/humwatan/backups
-chown humwatan:humwatan /srv/humwatan/data /srv/humwatan/backups
+.venv\Scripts\python -m app.cli import-legacy
+.venv\Scripts\python -m app.cli create-user --email you@example.org --name "Your Name" --role admin
 ```
 
-## 4. Get the code
+The first loads `data.js` and the other data files into the `humwatan` schema and builds the search index. It
+refuses to run if people are already there. The second asks for a password (12+ characters). Put the
+development connection string back in `backend/.env` afterwards.
+
+## 3. Google Cloud, once
+
+Create a project with billing turned on, then:
 
 ```
-sudo -u humwatan git clone --branch production https://github.com/EhsanMalik360/pakistani-academians-in-usa.git /srv/humwatan/app
+gcloud config set project <project-id>
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+gcloud artifacts repositories create humwatan --repository-format=docker --location=us-east4
+
+gcloud iam service-accounts create humwatan-api --display-name="Humwatan API"
+gcloud iam service-accounts create humwatan-web --display-name="Humwatan site"
+gcloud iam service-accounts create humwatan-deploy --display-name="Humwatan deploys"
 ```
 
-If the repository is private, give the server read access first: run `sudo -u humwatan ssh-keygen -t ed25519`, add
-`/srv/humwatan/.ssh/id_ed25519.pub` under the repository's **Settings → Deploy keys** (read-only), and clone
-`git@github.com:EhsanMalik360/pakistani-academians-in-usa.git` instead.
-
-## 5. Settings
+**The database secret.** In the console, **Secret Manager → Create secret**, name `humwatan-database-url`, and
+paste the live connection string as the value (pasting it there keeps it out of your shell history). Then let
+the API, and only the API, read it:
 
 ```
-mkdir -p /etc/humwatan
-cp /srv/humwatan/app/deploy/humwatan.env.example /etc/humwatan/humwatan.env
-chown root:humwatan /etc/humwatan/humwatan.env
-chmod 640 /etc/humwatan/humwatan.env
+gcloud secrets add-iam-policy-binding humwatan-database-url --member=serviceAccount:humwatan-api@<project-id>.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
 ```
 
-## 6. The API and its database
+**What deploys may do:** push images, deploy the two services, run them as their own accounts, write logs.
 
 ```
-cd /srv/humwatan/app/backend
-sudo -u humwatan python3 -m venv .venv
-sudo -u humwatan .venv/bin/pip install -r requirements.txt
-
-# Load the directory into a new database (from data.js and the other files in the repository). Once only.
-sudo bash /srv/humwatan/app/deploy/humwatan-cli.sh import-legacy
-
-# Your editor account. It asks for a password (12+ characters).
-sudo bash /srv/humwatan/app/deploy/humwatan-cli.sh create-user --email you@example.org --name "Your Name" --role admin
+gcloud projects add-iam-policy-binding <project-id> --member=serviceAccount:humwatan-deploy@<project-id>.iam.gserviceaccount.com --role=roles/run.admin
+gcloud projects add-iam-policy-binding <project-id> --member=serviceAccount:humwatan-deploy@<project-id>.iam.gserviceaccount.com --role=roles/artifactregistry.writer
+gcloud projects add-iam-policy-binding <project-id> --member=serviceAccount:humwatan-deploy@<project-id>.iam.gserviceaccount.com --role=roles/logging.logWriter
+gcloud iam service-accounts add-iam-policy-binding humwatan-api@<project-id>.iam.gserviceaccount.com --member=serviceAccount:humwatan-deploy@<project-id>.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
+gcloud iam service-accounts add-iam-policy-binding humwatan-web@<project-id>.iam.gserviceaccount.com --member=serviceAccount:humwatan-deploy@<project-id>.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
 ```
 
-## 7. Build the site
+## 4. The first deploy
+
+From the repository folder:
 
 ```
-sudo -u humwatan -H bash -c 'set -a; . /etc/humwatan/humwatan.env; set +a; cd /srv/humwatan/app/frontend && npm ci && npm run build'
+gcloud builds submit --config deploy/cloudbuild.yaml .
 ```
 
-## 8. Start the services
+This uploads the code (without anything git ignores, see `.gcloudignore`), builds both images and deploys
+them, in about five minutes. Then:
 
 ```
-cp /srv/humwatan/app/deploy/systemd/humwatan-* /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now humwatan-api humwatan-web humwatan-backup.timer
-
-# Both should answer:
-curl -s http://127.0.0.1:8010/api/meta | head -c 200; echo
-curl -sI http://127.0.0.1:3010/ | head -1
+gcloud run services describe humwatan-web --region=us-east4 --format="value(status.url)"
 ```
 
-If one doesn't, its log says why: `journalctl -u humwatan-api -n 50` (or `humwatan-web`).
+Open that `...run.app` address: the directory, search, profiles, the alumni card and
+`/widget.html?school=nust` should all work, and `/no-such-page` should show the 404 page.
 
-## 9. nginx and HTTPS
+If deploying says it can't allow public access (`allUsers`), your organization has a policy against it; an
+organization admin can make an exception for this project.
 
-```
-cp /srv/humwatan/app/deploy/nginx/humwatan.conf /etc/nginx/sites-available/humwatan
-ln -s /etc/nginx/sites-available/humwatan /etc/nginx/sites-enabled/humwatan
-rm -f /etc/nginx/sites-enabled/default     # only if no other site on this server uses it
-nginx -t && systemctl reload nginx
+## 5. Deploy on every push
 
-certbot --nginx -d humwatan.org -d www.humwatan.org --redirect -m you@example.org --agree-tos
-```
+In the console, **Cloud Build → Triggers → Create trigger**:
 
-Certbot adds HTTPS to the nginx file, sends plain `http://` to `https://`, and renews the certificate by
-itself.
+- Source: connect the GitHub repository `EhsanMalik360/pakistani-academians-in-usa` (one-time GitHub approval).
+- Event: push to a branch, branch `^production$`.
+- Configuration: Cloud Build file, `deploy/cloudbuild.yaml`.
+- Service account: `humwatan-deploy`.
 
-## 10. Check it
+From then on, pushing to `production` puts it live. A failed build changes nothing: the services keep the last
+version that deployed.
 
-Open `https://humwatan.org/`. The directory, the profile panel, search, the alumni card and the widget
-(`/widget.html?school=nust`) should all work, and `https://humwatan.org/no-such-page` should show the 404 page.
+## 6. humwatan.org
 
-Then point people from the old GitHub Pages address to the new one when you're ready: the `main` branch and
-its Pages site are untouched until you change them.
+1. Prove you own the domain: `gcloud domains verify humwatan.org` (it opens Google Search Console; add the TXT
+   record it gives you at your DNS provider).
+2. Map it, plus `www` (which Cloud Run serves the same site on):
+
+   ```
+   gcloud beta run domain-mappings create --service=humwatan-web --domain=humwatan.org --region=us-east4
+   gcloud beta run domain-mappings create --service=humwatan-web --domain=www.humwatan.org --region=us-east4
+   ```
+
+3. Each command prints the DNS records to add (A and AAAA for `humwatan.org`, a CNAME for `www`). Add them at
+   your DNS provider. Google issues the HTTPS certificate by itself, usually within an hour.
+
+Point people from the old GitHub Pages address when you're ready: `main` and its Pages site are untouched.
 
 ---
-
-## Putting out a new version
-
-Push to the `production` branch, then on the server:
-
-```
-sudo bash /srv/humwatan/app/deploy/update.sh
-```
-
-It backs up the database, pulls, installs, rebuilds the site, restarts both services and checks they answer.
-
-**Database changes.** Adding a new *table* needs nothing: the API creates it on start. Adding a *column* to a
-table that already exists does: SQLite needs an `ALTER TABLE ... ADD COLUMN ...` run before the update, e.g.
-`sudo -u humwatan sqlite3 /srv/humwatan/data/humwatan.sqlite3 "ALTER TABLE people ADD COLUMN ..."`. Take a backup first
-(below).
 
 ## Day to day
 
 | | |
 |---|---|
-| Logs | `journalctl -u humwatan-api -f`, `journalctl -u humwatan-web -f`, `/var/log/nginx/humwatan.*.log` |
-| Restart | `systemctl restart humwatan-api humwatan-web` |
-| Status | `systemctl status humwatan-api humwatan-web humwatan-backup.timer` |
-| Backup now | `systemctl start humwatan-backup` |
-| Add an editor | `sudo bash /srv/humwatan/app/deploy/humwatan-cli.sh create-user --email them@example.org --role editor` |
-| Rebuild search | `sudo bash /srv/humwatan/app/deploy/humwatan-cli.sh reindex` |
+| Logs | Console → Cloud Run → the service → **Logs**, or `gcloud run services logs read humwatan-api --region=us-east4` |
+| Undo a bad deploy | Console → Cloud Run → the service → **Revisions** → send all traffic to the previous one, or `gcloud run services update-traffic humwatan-web --region=us-east4 --to-revisions=<revision>=100` |
+| Add an editor | With the live connection string in `backend/.env`: `python -m app.cli create-user --email them@example.org --role editor` (or `POST /api/admin/users` as an admin) |
+| Rebuild search | `python -m app.cli reindex`, the same way |
+| Database tables | Supabase → Table editor → schema `humwatan` |
 
-## Backups
+**Database changes.** A new *table* needs nothing: the API creates it when it starts. A new *column* on an
+existing table needs one statement in Supabase's **SQL editor** before you deploy, e.g.
+`ALTER TABLE humwatan.people ADD COLUMN ...`.
 
-Every night at 03:30 a compressed copy of the database goes to `/srv/humwatan/backups`, and copies older than 14
-days are deleted. Those copies are on the same server, so they don't help if the server itself is lost: copy
-them somewhere else regularly. From your own computer:
+**Backups.** Supabase backs up the database every day (Pro keeps 7 days; point-in-time recovery is an add-on).
+Restore from **Database → Backups**. For a copy of your own, run `pg_dump` with the connection string now and then.
 
-```
-scp root@<VPS IP>:/srv/humwatan/backups/humwatan-*.sqlite3.gz .
-```
+**Cost.** At this traffic the two services usually stay within Cloud Run's free allowance, and they cost nothing
+while no one visits. Supabase Pro is about $25 a month. After a quiet spell the first visitor waits a few seconds
+while the site starts; `--min-instances=1` on `humwatan-web` in `cloudbuild.yaml` avoids that for a few dollars
+a month.
 
-Hostinger's VPS snapshots are a second safety net, but keep your own copies too.
-
-**Restoring** a backup:
-
-```
-systemctl stop humwatan-api
-gunzip -c /srv/humwatan/backups/humwatan-2026-12-06-033000.sqlite3.gz > /srv/humwatan/data/humwatan.sqlite3
-rm -f /srv/humwatan/data/humwatan.sqlite3-wal /srv/humwatan/data/humwatan.sqlite3-shm
-chown humwatan:humwatan /srv/humwatan/data/humwatan.sqlite3
-systemctl start humwatan-api
-```
-
-## Sharing the server with another app
-
-- Humwatan uses ports **8010** and **3010** on `127.0.0.1` only. If your other app uses either, change the port in
-  the service file, in `humwatan.conf` and (for 8010) `HUMWATAN_API_URL`, then rebuild with `update.sh`.
-- Each app gets its own nginx file in `/etc/nginx/sites-available` with its own `server_name`, and its own
-  certbot certificate.
-- KVM 1 has 4 GB of memory. Humwatan uses roughly 400–500 MB while running (two API workers of about 150 MB each,
-  plus Next.js), and more, often 1–2 GB, for the minute `update.sh` takes to build the site. Add a swap file
-  so a build can never run the server out of memory:
-
-  ```
-  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  ```
-
-## Cloudflare (optional)
-
-If you later put the domain behind Cloudflare's proxy (orange cloud), nginx sees Cloudflare's addresses instead
-of visitors', so the sign-in and suggestion limits would count all visitors as one. Tell nginx to trust
-Cloudflare's header: add `set_real_ip_from` lines for [Cloudflare's IP ranges](https://www.cloudflare.com/ips/)
-and `real_ip_header CF-Connecting-IP;` to the `server` block, and set SSL mode to **Full (strict)** in Cloudflare.
+**Sign-in and suggestion limits.** They count attempts per visitor address, in the database, so all copies of
+the API share them. Requests that come through the site (`humwatan.org/api/...`) all reach the API from the site's
+own servers, so for those the limits count everyone together: 10 failed sign-ins in 15 minutes locks sign-in for
+everyone for a while. That errs on the safe side. An editor tool should call the API's own `...run.app` address,
+where each visitor is counted separately.

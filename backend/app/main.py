@@ -2,8 +2,6 @@
 
     uvicorn app.main:create_app --factory --reload
 """
-from pathlib import Path
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -12,8 +10,8 @@ from . import config, db
 from .routers import admin, auth, public, site
 
 
-def create_app(database: Path | None = None) -> FastAPI:
-    db.configure(database or config.DATABASE_PATH)
+def create_app(database_url: str | None = None, schema: str | None = None) -> FastAPI:
+    db.configure(database_url or config.DATABASE_URL, schema or config.DATABASE_SCHEMA)
     site.clear_cache()  # built files belong to the database they were built from
     db.init_db()
 

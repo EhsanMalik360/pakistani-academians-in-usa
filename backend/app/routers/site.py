@@ -44,12 +44,13 @@ def _dumps(value, compact=False) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":") if compact else None)
 
 
-def _people(db: Session) -> list[Person]:
-    """Everyone published, in the directory's order (surname first)."""
+def _people(db: Session, *related) -> list[Person]:
+    """Everyone published, in the directory's order (surname first; people with the same name in the order they
+    were added), with only the related rows the file needs."""
     return db.scalars(
         select(Person).where(Person.published.is_(True))
-        .options(selectinload(Person.pakistan_links), selectinload(Person.publications), selectinload(Person.grants))
-        .order_by(Person.sort_name)).unique().all()
+        .options(*(selectinload(r) for r in related))
+        .order_by(Person.sort_name, Person.id)).unique().all()
 
 
 def _compact(p: Person) -> dict:
@@ -73,7 +74,7 @@ def _meta(db: Session) -> dict:
 
 
 def build_data_js(db: Session) -> str:
-    people, meta = _people(db), _meta(db)
+    people, meta = _people(db, Person.pakistan_links), _meta(db)
     aliases = {a.old_slug: slug for a, slug in db.execute(
         select(SlugAlias, Person.slug).join(Person, Person.id == SlugAlias.person_id)
         .where(Person.published.is_(True)).order_by(SlugAlias.old_slug))}
@@ -94,7 +95,7 @@ def build_data_js(db: Session) -> str:
 
 def build_publications_js(db: Session) -> str:
     people = {}
-    for p in _people(db):
+    for p in _people(db, Person.publications):
         if p.publications or p.openalex_id:
             people[p.slug] = {"a": p.openalex_id, "n": p.works_count,
                               "w": [{"t": w.title, "y": w.year, "v": w.venue, "u": w.url} for w in p.publications]}
@@ -107,7 +108,7 @@ def build_publications_js(db: Session) -> str:
 
 def build_grants_js(db: Session) -> str:
     people = {p.slug: [{"s": g.source, "t": g.title, "e": g.ends_on, "u": g.url} for g in p.grants]
-              for p in _people(db) if p.grants}
+              for p in _people(db, Person.grants) if p.grants}
     payload = {"checked": _meta(db).get("grants_checked") or "", "people": people}
     return ("// Who leads an active research grant, from NIH, NSF, UKRI and ARC records.\n"
             "// Served by the Humwatan API from its database.\n"
@@ -131,7 +132,7 @@ def _widget_groups(db: Session) -> list[tuple[PakistanInstitution, list[Person]]
     """Each Pakistani school with its alumni, largest first, as scripts/build_widget.py ordered them."""
     groups: dict[int, list[Person]] = {}
     schools: dict[int, PakistanInstitution] = {}
-    for p in _people(db):
+    for p in _people(db, Person.pakistan_links):
         for link in p.pakistan_links:
             if link.relation == "studied":
                 schools[link.institution_id] = link.institution

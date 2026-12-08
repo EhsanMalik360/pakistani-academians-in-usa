@@ -33,11 +33,12 @@ def query_people(db: Session, f: PeopleFilter, sort: Sort | None, page: int, per
     mq = f.match_query
     if mq and sort in (None, "relevance"):
         ranked = search.matches(mq).subquery()
-        stmt = (stmt.join(ranked, ranked.c.rowid == Person.id).where(*conditions(f, skip="q"))
-                .order_by(ranked.c.rank, Person.sort_name))
+        stmt = (stmt.join(ranked, ranked.c.person_id == Person.id).where(*conditions(f, skip="q"))
+                .order_by(ranked.c.rank.desc(), Person.sort_name, Person.id))
     else:
         stmt = stmt.where(*conditions(f))
-        stmt = stmt.order_by(Person.updated_at.desc() if sort == "recent" else Person.sort_name)
+        # Ties (two people with the same name) go in the order they were added, as they always have.
+        stmt = stmt.order_by(*((Person.updated_at.desc(), Person.id) if sort == "recent" else (Person.sort_name, Person.id)))
     rows = db.execute(stmt.limit(per_page).offset((page - 1) * per_page)).all()
     return {"total": total, "page": page, "per_page": per_page, "pages": _pages(total, per_page),
             "items": [summary(p, g, pb) for p, g, pb in rows]}
@@ -177,7 +178,7 @@ def get_pakistan_institution(slug: str, db: Session = Depends(get_db)):
         .join(PersonPakistanLink, PersonPakistanLink.person_id == Person.id)
         .where(PersonPakistanLink.institution_id == inst.id, PersonPakistanLink.relation == "studied",
                Person.published.is_(True))
-        .order_by(Person.sort_name)).unique().all()
+        .order_by(Person.sort_name, Person.id)).unique().all()
     countries: dict[str, int] = {}
     for p, *_ in rows:
         countries[p.institution.country] = countries.get(p.institution.country, 0) + 1
@@ -190,7 +191,7 @@ def get_pakistan_institution(slug: str, db: Session = Depends(get_db)):
 def submit(body: SubmissionIn, request: Request, db: Session = Depends(get_write_db)):
     """Suggest a new person or a correction. An editor reviews it before anything changes."""
     ip = security.client_ip(request)
-    if security.submissions.blocked(ip):
+    if security.submissions.blocked(db, ip):
         raise HTTPException(429, "Too many suggestions from here. Try again in a few minutes.")
     security.submissions.hit(ip)
     if body.website:  # filled in by a bot: pretend it worked
