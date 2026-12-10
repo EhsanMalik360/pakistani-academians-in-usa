@@ -999,6 +999,15 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
   .sky-group button { padding: 0.5rem 0.85rem; }
 }
 
+/* Touch screens: blurring what lies behind the bar, or behind an open panel, makes a phone redo that blur on
+   every frame (over the moving points of light, all the time). A deeper tint looks the same and costs nothing. */
+@media (pointer: coarse) {
+  .nav[data-over="hero"].scrolled { background: rgba(8, 19, 14, 0.92); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .panel-backdrop { backdrop-filter: none; }
+}
+
+.embed-wait { margin-top: 1.25rem; color: var(--muted); font-size: 0.95rem; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }

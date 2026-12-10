@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /** The public address of the site, for the canonical link, sitemap and robots.txt. Set SITE_URL when the domain changes. */
@@ -7,4 +8,27 @@ export const SITE_URL = (process.env.SITE_URL || "https://humwatan.org/").replac
 /** The site's original markup, kept as plain HTML files so the page stays byte-for-byte what it was. */
 export function markup(file: string): string {
   return readFileSync(path.join(process.cwd(), "app", file), "utf8");
+}
+
+/** A file in public/ with a stamp of its content (?v=...), so its address changes exactly when the file does.
+ *  Stamped addresses are cached for a year (next.config.mjs): a returning visitor's phone asks for nothing again. */
+export function stamped(url: string): string {
+  const hash = createHash("sha1").update(readFileSync(path.join(process.cwd(), "public", url))).digest("hex");
+  return `${url}?v=${hash.slice(0, 8)}`;
+}
+
+/** An import map that sends every module in public/assets/js to its stamped address, the ones main.js
+ *  imports and the ones they load later alike. */
+export function moduleMap(): string {
+  const root = path.join(process.cwd(), "public");
+  const imports: Record<string, string> = {};
+  const walk = (dir: string) => {
+    for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(rel);
+      else if (e.name.endsWith(".js")) imports[`/${rel}`] = stamped(`/${rel}`);
+    }
+  };
+  walk("assets/js");
+  return JSON.stringify({ imports });
 }

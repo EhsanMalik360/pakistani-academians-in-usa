@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 
-import { SITE_URL, markup } from "@/lib/site";
+import { SITE_URL, markup, moduleMap, stamped } from "@/lib/site";
 
 const ICON =
   "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>";
@@ -30,6 +30,9 @@ export const viewport: Viewport = {
 
 // Read once, when the page is built.
 const BODY = markup("home-body.html");
+const CSS = stamped("/assets/css/main.css");
+const MAIN = stamped("/assets/js/main.js");
+const MODULES = moduleMap();
 
 export default function Home() {
   return (
@@ -46,10 +49,12 @@ export default function Home() {
         precedence="default"
         href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%DB%81%D9%85%20%D9%88%D8%B7%D9%86&display=swap"
       />
-      <link rel="stylesheet" precedence="default" href="/assets/css/main.css" />
+      <link rel="stylesheet" precedence="default" href={CSS} />
       {/* The original page, unchanged. `display: contents` keeps this wrapper out of the layout. */}
       <div id="humwatan" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: BODY }} />
-      <Script type="module" src="/assets/js/main.js" strategy="afterInteractive" crossOrigin="anonymous" />
+      {/* Before any module loads: the stamped address of each one, so browsers can keep them. */}
+      <script type="importmap" dangerouslySetInnerHTML={{ __html: MODULES }} />
+      <Script type="module" src={MAIN} strategy="afterInteractive" crossOrigin="anonymous" />
     </>
   );
 }

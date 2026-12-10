@@ -3,15 +3,19 @@ import { $, $$, esc, copyText, toast, shortSchool, ICONS } from "./utils.js";
 import { openView } from "./panel.js";
 
 let schools = null; // [{ school, slug, total }], from widget/data/index.json
+let loading = null;
 
-async function loadSchools() {
-  if (!schools) {
-    const r = await fetch("widget/data/index.json");
-    if (!r.ok) throw new Error(r.status);
-    schools = await r.json();
-  }
-  return schools;
+function loadSchools() {
+  if (schools) return Promise.resolve(schools);
+  loading ||= fetch("widget/data/index.json")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((list) => (schools = list))
+    .finally(() => { loading = null; });
+  return loading;
 }
+
+const TITLE = "Show your alumni on your website";
+const INTRO = "A small card with how many of your graduates teach abroad and a few of their names. It stays up to date on its own.";
 
 const widgetUrl = () => new URL("widget.html", location.origin + location.pathname).href;
 
@@ -19,8 +23,8 @@ function html(list, chosen) {
   const first = list.find((s) => s.school === chosen) || list[0];
   return `
     <div class="form-head">
-      <h2 id="panel-title">Show your alumni on your website</h2>
-      <p>A small card with how many of your graduates teach abroad and a few of their names. It stays up to date on its own.</p>
+      <h2 id="panel-title">${TITLE}</h2>
+      <p>${INTRO}</p>
     </div>
     <div class="embed-form">
       <div class="ff"><label class="ff-label" for="embed-school">University</label>
@@ -148,14 +152,26 @@ function picker(combo, onPick) {
 }
 
 export async function openEmbed(chosen = "") {
+  // Open at once, so a tap always answers; the university list fills in when it arrives (usually it already has).
+  const waited = !schools;
+  if (waited) {
+    openView({ label: TITLE, html: `<div class="form-head"><h2 id="panel-title">${TITLE}</h2><p>${INTRO}</p></div><p class="embed-wait" data-embed-wait>Loading the universities…</p>` });
+  }
+  const note = () => {
+    const el = $("#panel-body [data-embed-wait]");
+    return el && !$("#panel").hidden ? el : null;
+  };
   let list;
   try {
     list = await loadSchools();
   } catch {
-    toast("Couldn’t load the university list");
+    if (waited && note()) note().textContent = "Couldn’t load the university list. Please try again.";
+    else if (!waited) toast("Couldn’t load the university list");
     return;
   }
-  openView({ label: "Show your alumni on your website", html: html(list, chosen), mount });
+  // Fill in the view, unless it was closed, something else opened, or an earlier tap already filled it.
+  if (waited && !note()) return;
+  openView({ label: TITLE, html: html(list, chosen), mount });
 }
 
 export function initEmbed() {
@@ -165,4 +181,8 @@ export function initEmbed() {
     e.preventDefault();
     openEmbed(t.dataset.embed || "");
   });
+  // Fetch the short university list ahead of time: when the page is idle, or as soon as a finger lands on the button.
+  const warm = () => loadSchools().catch(() => {});
+  document.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-embed]")) warm(); }, { passive: true });
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(warm);
 }

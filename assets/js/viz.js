@@ -206,9 +206,18 @@ export function initSky() {
     }
   }
 
+  // Thousands of dots a frame is a lot for a phone. Once they have settled, the slow twinkle looks the same at
+  // 30 frames a second, which leaves the phone free to answer taps; and nothing is drawn while a panel covers it.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  let lastDraw = 0;
   function loop(now) {
     if (!visible) { running = false; return; }
-    draw(now);
+    const covered = document.body.classList.contains("locked");
+    const settled = now - started > 2600;
+    if (!motion || (!covered && !(touch && settled && now - lastDraw < 28))) {
+      draw(now);
+      lastDraw = now;
+    }
     if (motion) requestAnimationFrame(loop);
     else running = false;
   }

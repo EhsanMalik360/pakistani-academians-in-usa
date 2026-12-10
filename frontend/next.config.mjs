@@ -20,6 +20,16 @@ const nextConfig = {
       { source: "/widget/data/:file", destination: `${API}/api/site/widget/:file` },
     ];
   },
+  async headers() {
+    // A stamped address (?v=<hash of the file>, see lib/site.ts) never changes content, so browsers may keep it.
+    return [
+      {
+        source: "/assets/:path*",
+        has: [{ type: "query", key: "v" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   async redirects() {
     // GitHub Pages also answered at /index.html; keep any such links working.
     return [{ source: "/index.html", destination: "/", permanent: true }];
