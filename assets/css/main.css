@@ -225,7 +225,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .brand-mark svg { width: 22px; height: 22px; stroke-width: 2; }
 .brand-mark circle { fill: currentColor; stroke: none; }
 .brand-word { font-family: var(--serif); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.01em; }
-.brand-urdu { font-family: var(--urdu); font-size: 1rem; line-height: 1; opacity: 0.7; transform: translateY(-2px); }
+.brand-urdu { font-family: var(--urdu); font-size: 1rem; line-height: 1; opacity: 0.7; transform: translateY(-2px); white-space: nowrap; }
 .nav-links { display: flex; gap: 0.25rem; margin-left: auto; }
 .nav-links a {
   color: inherit; text-decoration: none; font-size: 0.92rem; padding: 0.4rem 0.75rem; border-radius: 999px;
@@ -965,7 +965,6 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 }
 
 @media (max-width: 600px) {
-  .brand-urdu { display: none; }
   .nav-btn[data-embed] { width: 38px; padding: 0; justify-content: center; }
   .nav-btn[data-embed] span { display: none; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -986,6 +985,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 
 /* Phones and tablets. Text fields under 16px make iPhones zoom the page when tapped,
    and small controls need more room for a finger. */
+/* The narrowest phones have no room for the Urdu name beside the header buttons. */
+@media (max-width: 340px) {
+  .brand-urdu { display: none; }
+}
+
 @media (max-width: 900px), (pointer: coarse) {
   .facet-search, .select select, .combo input,
   .ff input:not([type="radio"]):not([type="checkbox"]), .ff textarea, .ff select { font-size: 16px; }
