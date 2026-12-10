@@ -28,7 +28,7 @@ export function initSky() {
   let hover = null;
   let focusField = null;
   let lensCo = lens();
-  let groupBy = "country";
+  let groupBy = "field";
   const LABEL_FONT = '500 10.5px "IBM Plex Mono", monospace';
   let started = 0;
   let running = false;
