@@ -7,11 +7,11 @@ const ICON =
   "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>";
 
 export const metadata: Metadata = {
-  title: "Humwatan | Professors abroad with roots in Pakistan, a directory for students",
+  title: "HumWatan | Professors abroad with roots in Pakistan, a directory for students",
   description:
     "Find professors and researchers in the US, UK, Canada, Germany, Australia and South Korea who were born, raised, educated or worked in Pakistan. Search by the Pakistani university they attended, their field and where they teach, then write a strong first email.",
   openGraph: {
-    title: "Humwatan | Professors abroad with roots in Pakistan",
+    title: "HumWatan | Professors abroad with roots in Pakistan",
     description:
       "A free directory for Pakistani students: find academics in six countries who studied at your university, including Aga Khan, King Edward, UET, NUST, COMSATS, LUMS, Punjab University and more.",
     type: "website",

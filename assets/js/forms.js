@@ -109,8 +109,8 @@ async function submit(form) {
   delete data._honey;
   const payload = {
     _subject: type === "correct"
-      ? `Humwatan correction or removal: ${data.listing || ""}`
-      : `Humwatan suggestion: ${data.professor || ""}`,
+      ? `HumWatan correction or removal: ${data.listing || ""}`
+      : `HumWatan suggestion: ${data.professor || ""}`,
     _template: "table",
     _captcha: "false",
     "Request type": type === "correct" ? "Correction / removal" : "Suggest a professor",

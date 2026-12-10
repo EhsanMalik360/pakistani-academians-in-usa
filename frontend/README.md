@@ -1,4 +1,4 @@
-# Humwatan web (Next.js)
+# HumWatan web (Next.js)
 
 The public site, served by Next.js. It is the static site's page **unchanged**: the same HTML, the same
 `assets/css` and `assets/js` files, the same 404 page. The only difference is where the data comes from:

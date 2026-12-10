@@ -1,1 +1,1 @@
-"""Humwatan API: the directory of Pakistani-origin academics abroad, served from one SQLite database."""
+"""HumWatan API: the directory of Pakistani-origin academics abroad, served from one SQLite database."""

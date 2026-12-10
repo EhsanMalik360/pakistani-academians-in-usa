@@ -1,4 +1,4 @@
-# Deploying Humwatan: Cloud Run + Supabase
+# Deploying HumWatan: Cloud Run + Supabase
 
 ```
 visitor ──HTTPS──▶ Cloud Run: humwatan-web (Next.js) ── /api/*, /data.js, ... ──▶ Cloud Run: humwatan-api (FastAPI)
@@ -60,9 +60,9 @@ gcloud config set project <project-id>
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
 gcloud artifacts repositories create humwatan --repository-format=docker --location=us-west1
 
-gcloud iam service-accounts create humwatan-api --display-name="Humwatan API"
-gcloud iam service-accounts create humwatan-web --display-name="Humwatan site"
-gcloud iam service-accounts create humwatan-deploy --display-name="Humwatan deploys"
+gcloud iam service-accounts create humwatan-api --display-name="HumWatan API"
+gcloud iam service-accounts create humwatan-web --display-name="HumWatan site"
+gcloud iam service-accounts create humwatan-deploy --display-name="HumWatan deploys"
 ```
 
 **The database secret.** Create it empty, kept in `us-west1`, and let the API, and only the API, read it:

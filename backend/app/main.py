@@ -15,7 +15,7 @@ def create_app(database_url: str | None = None, schema: str | None = None) -> Fa
     site.clear_cache()  # built files belong to the database they were built from
     db.init_db()
 
-    app = FastAPI(title="Humwatan API", version="0.1.0",
+    app = FastAPI(title="HumWatan API", version="0.1.0",
                   description="Pakistani-origin academics abroad, with the public source for each Pakistan link.")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_credentials=False,
