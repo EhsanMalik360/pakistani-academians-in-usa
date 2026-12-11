@@ -216,3 +216,50 @@ def test_site_files_follow_edits(client, editor):
                  json={"research": "Quantum xylophonology"})
     r = client.get("/api/site/data.js", headers={"If-None-Match": etag})
     assert r.status_code == 200 and r.headers["etag"] != etag and "Quantum xylophonology" in r.text
+
+
+# ---------- the home page's search, run on the server ----------
+
+def test_people_js_is_brief(client):
+    r = client.get("/api/site/people.js")
+    assert r.status_code == 200 and 'window.DIRECTORY_SEARCH = "/api/site/search"' in r.text
+    rows = [line for line in r.text.splitlines() if line.startswith('{"n":')]
+    assert len(rows) == 2869
+    # Names, places and Pakistani universities, but no research, quotes or links: those load as they're shown.
+    assert '"Atif Mian"' in r.text and '"q":' not in r.text and '"r":' not in r.text and '"p":' not in r.text
+
+
+def test_site_search_works_as_the_page_did(client):
+    def search(q):
+        return client.get("/api/site/search", params={"q": q}).json()
+
+    first = search("atif mian")
+    assert first["ids"][0] == "atif-mian-princeton-university" and first["corrected"] == []
+    typo = search("cardiolgy")
+    assert typo["words"] == ["cardiology"] and typo["corrected"] == [["cardiolgy", "cardiology"]]
+    assert typo["ids"] == search("cardiology")["ids"] and len(typo["ids"]) > 20
+    # What students call it: its alumni, who are among everyone the full name's three words find.
+    aku = set(search("aku")["ids"])
+    assert len(aku) > 100 and aku <= set(search("Aga Khan University")["ids"])
+    assert search("zzzzqqq")["ids"] == []
+    # Short words match whole words only: "ai" finds AI researchers, not everyone named Hasnain (one of them
+    # does work on AI).
+    hasnains, ai = set(search("hasnain")["ids"]), set(search("ai")["ids"])
+    assert len(hasnains) > 2 and len(hasnains & ai) < len(hasnains) / 2
+
+
+def test_cards_and_profiles_load_on_demand(client, editor):
+    pid = "atif-mian-princeton-university"
+    cards = client.get("/api/site/cards", params=[("id", pid), ("id", "no-such-person")]).json()
+    assert list(cards) == [pid] and set(cards[pid]) == {"t", "r", "p"}
+    person = client.get(f"/api/site/person/{pid}.json").json()
+    assert person["n"] == "Atif Mian" and person["region"] == "New Jersey" and person["updated"]
+    assert len(person["sim"]) <= 4 and pid not in [x["id"] for x in person["sim"]]
+    assert {"pb", "sv", "gr", "checked"} <= set(person)
+    ids = [x["id"] for x in client.get("/api/site/sitemap.json").json()]
+    assert len(ids) == 2869 and pid in ids
+    assert client.get("/api/site/person/no-such-person.json").status_code == 404
+
+    client.patch(f"/api/admin/people/{pid}", headers=editor, json={"research": "Quantum xylophonology"})
+    assert client.get("/api/site/search", params={"q": "xylophonology"}).json()["ids"] == [pid]
+    assert client.get("/api/site/cards", params={"id": pid}).json()[pid]["r"] == "Quantum xylophonology"

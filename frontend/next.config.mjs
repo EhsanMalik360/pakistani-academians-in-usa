@@ -13,6 +13,7 @@ const nextConfig = {
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${API}/api/:path*` },
+      { source: "/people.js", destination: `${API}/api/site/people.js` },
       { source: "/data.js", destination: `${API}/api/site/data.js` },
       { source: "/publications.js", destination: `${API}/api/site/publications.js` },
       { source: "/grants.js", destination: `${API}/api/site/grants.js` },
@@ -32,7 +33,11 @@ const nextConfig = {
   },
   async redirects() {
     // GitHub Pages also answered at /index.html; keep any such links working.
-    return [{ source: "/index.html", destination: "/", permanent: true }];
+    return [
+      { source: "/index.html", destination: "/", permanent: true },
+      // Profiles used to open in a side panel at /?p=<id>; each person has their own page now.
+      { source: "/", has: [{ type: "query", key: "p", value: "(?<id>[A-Za-z0-9-]+)" }], destination: "/people/:id", permanent: true },
+    ];
   },
 };
 

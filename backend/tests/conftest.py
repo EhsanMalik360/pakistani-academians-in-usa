@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.dialects.postgresql.psycopg import dialect as pg_dialect
+from psycopg import OperationalError
 from sqlalchemy.schema import CreateIndex, CreateTable
 
 from app import config, db, security
@@ -59,8 +60,13 @@ def seed_schema():
         schemas = [n for (n,) in conn.execute(text(
             "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'hwtest\\_%'"))]
     stale = [n for n in schemas if n != seed]  # interrupted runs, and seeds of older data or code
-    if stale:
-        db.run_script(";\n".join(f'DROP SCHEMA "{n}" CASCADE' for n in stale), on=engine)
+    for n in stale:
+        # A schema still in use waits for a later run: another run going now, or a connection that the
+        # database's pooler hasn't let go of after a run was stopped halfway (it can hold a lock for a while).
+        try:
+            db.run_script(f'SET LOCAL lock_timeout = \'5s\';\nDROP SCHEMA "{n}" CASCADE', on=engine)
+        except OperationalError:
+            pass
 
     if seed not in schemas:
         db.configure(TEST_URL, seed)

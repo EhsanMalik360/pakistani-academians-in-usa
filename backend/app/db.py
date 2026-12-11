@@ -97,7 +97,16 @@ def init_db() -> None:
 
     run_script(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
     Base.metadata.create_all(engine)
-    run_script(";\n".join(f'ALTER TABLE "{t.name}" ENABLE ROW LEVEL SECURITY' for t in Base.metadata.sorted_tables))
+    # Only where it's off. ALTER TABLE waits for every open transaction that has read the table, and every
+    # query after it waits behind it: run on each start, it could hold up the live site, or fail the start
+    # outright when a connection the database's pooler hasn't let go of still has a transaction open.
+    with engine.connect() as conn:
+        off = {name for (name,) in conn.execute(text(
+            "SELECT relname FROM pg_class WHERE relnamespace = to_regnamespace(:s) AND relkind = 'r'"
+            " AND NOT relrowsecurity"), {"s": schema})}
+    todo = [t.name for t in Base.metadata.sorted_tables if t.name in off]
+    if todo:
+        run_script(";\n".join(f'ALTER TABLE "{name}" ENABLE ROW LEVEL SECURITY' for name in todo))
 
 
 def run_script(sql: str, on: Engine | None = None) -> None:

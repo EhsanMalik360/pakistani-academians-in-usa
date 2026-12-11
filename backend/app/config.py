@@ -49,3 +49,7 @@ PUBLIC_CACHE_SECONDS = int(os.environ.get("HUMWATAN_PUBLIC_CACHE_SECONDS", "60")
 # How many proxies in front of the API add the visitor's address to X-Forwarded-For. 0: use the connection's
 # own address (local work, or uvicorn's --proxy-headers). On Cloud Run: 1 (see deploy/README.md).
 PROXY_HOPS = int(os.environ.get("HUMWATAN_PROXY_HOPS", "0"))
+
+# Build the search index as soon as the server starts, so the first visitor's search doesn't wait for it.
+# On for the live service (deploy/cloudbuild.yaml); off by default, so tests and local runs start at once.
+WARM_SEARCH = os.environ.get("HUMWATAN_WARM_SEARCH", "") == "1"

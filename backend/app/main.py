@@ -2,11 +2,13 @@
 
     uvicorn app.main:create_app --factory --reload
 """
+import threading
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import config, db
+from . import config, db, site_search
 from .routers import admin, auth, public, site
 
 
@@ -37,4 +39,19 @@ def create_app(database_url: str | None = None, schema: str | None = None) -> Fa
     app.include_router(auth.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     app.include_router(site.router, prefix="/api")
+
+    if config.WARM_SEARCH:
+        @app.on_event("startup")
+        def warm_search() -> None:
+            threading.Thread(target=_warm, daemon=True).start()
     return app
+
+
+def _warm() -> None:
+    db_ = db.SessionLocal()
+    try:
+        site_search.corpus(db_)
+    except Exception:  # a failed warm-up only means the first search builds it instead
+        pass
+    finally:
+        db_.close()

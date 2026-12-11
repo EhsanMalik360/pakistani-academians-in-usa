@@ -153,11 +153,11 @@
               <label class="visually-hidden" for="q">Search by name, research topic, university or city</label>
               <input id="q" type="search" placeholder="Search name, research topic, university…" autocomplete="off">
               <kbd aria-hidden="true">/</kbd>
+              <button type="button" class="filters-open" id="filters-open" aria-controls="filters" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                <span class="visually-hidden">Filters</span> <span class="pill-count" id="filters-count" hidden></span>
+              </button>
             </div>
-            <button type="button" class="btn ghost filters-open" id="filters-open">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-              Filters <span class="pill-count" id="filters-count" hidden></span>
-            </button>
           </div>
           <div class="results-meta">
             <p class="results-count" id="results-count" aria-live="polite"></p>
@@ -275,7 +275,7 @@
     submitTo: "21185ec6cde89ebb43511ae6fde8ff14"
   };
 </script>
-<script src="data.js"></script>
+<!-- Everyone in brief. Searches, card text and full profiles come from the API as they are needed. -->
+<script src="people.js"></script>
 <script src="supervision.js"></script>
 <script src="grants.js"></script>
-<script src="publications.js" async></script>

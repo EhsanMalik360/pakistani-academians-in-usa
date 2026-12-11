@@ -1,9 +1,9 @@
 import { $, $$, esc, store, reducedMotion } from "./utils.js";
-import { people, META, readUrl, syncLens, update, byId, openProfessor } from "./store.js";
+import { people, META, readUrl, syncLens, update, byId, openProfessor, REMOTE, profileUrl } from "./store.js";
 import { initSky, initLegend, initStats, initLens, initBridge, initMap, goToDirectory } from "./viz.js";
 import { initDirectory, currentList } from "./directory.js";
 import { initPanel } from "./panel.js";
-import { initForms } from "./forms.js";
+import { initForms, openForm } from "./forms.js";
 import { initEmbed } from "./embed.js";
 
 function initTheme() {
@@ -84,11 +84,13 @@ function initFooter() {
 }
 
 function boot() {
+  const openId = readUrl();
+  // An old link to a profile (?p=...): on the live site, each person has their own page now.
+  if (REMOTE && openId) return location.replace(profileUrl(META.aliases?.[openId] || openId));
   if (!people.length) {
     $("#grid").innerHTML = `<div class="empty-state"><h3>The directory couldn’t load</h3><p>Please refresh the page. If it keeps happening, the data file may be missing.</p></div>`;
     return;
   }
-  const openId = readUrl();
   syncLens();
   initTheme();
   initNav();
@@ -106,6 +108,9 @@ function boot() {
   initHeroSearch();
   initFooter();
   if (openId && byId.has(openId)) openProfessor(openId, currentList());
+  // From a profile page's "Suggest a correction": open the form for that person.
+  const fix = new URLSearchParams(location.search).get("fix");
+  if (fix) openForm("correct", byId.has(fix) ? fix : null);
 
   window.addEventListener("popstate", () => {
     readUrl();

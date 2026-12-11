@@ -13,7 +13,11 @@ RUN npm run build
 
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=8080
+# Read while running too: profile pages (/people/<id>) and the sitemap fetch from the API as they're built.
+ARG HUMWATAN_API_URL
+ARG SITE_URL=https://humwatan.org/
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=8080 \
+    HUMWATAN_API_URL=$HUMWATAN_API_URL SITE_URL=$SITE_URL
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public

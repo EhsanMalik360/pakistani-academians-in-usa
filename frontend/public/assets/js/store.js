@@ -2,6 +2,11 @@ import { STATE_NAMES } from "./utils.js";
 
 export const META = window.DIRECTORY_META || {};
 export const CONFIG = window.HUMWATAN_CONFIG || {};
+/** Set when the page loaded people.js, everyone in brief, instead of data.js: typed searches then run on the
+ * server, card text is fetched as cards are shown, and each person has their own page (/people/<id>). The static copy loads data.js and runs
+ * everything in the browser, as it always has. */
+export const REMOTE = window.DIRECTORY_SEARCH || "";
+const API = REMOTE.replace(/\/search$/, "");
 /** Who their own university profile says is accepting PhD students; see scripts/build_supervision.py. */
 export const SUPERVISION = Object.assign({ checked: "", people: {}, links: {} }, window.SUPERVISION);
 export const GRANTS = Object.assign({ checked: "", people: {} }, window.GRANTS);
@@ -183,6 +188,24 @@ for (const [old, id] of Object.entries(META.aliases || {})) if (!byId.has(old) &
 
 export const fieldColor = (p) => `var(--f${p.fi})`;
 
+/* ------------------------------------------------------- loaded on demand */
+
+const getJson = (url) => fetch(url, { headers: { Accept: "application/json" } })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} for ${url}`))));
+
+/** Make sure these people have the words their cards show (title, research, profile link). */
+export async function loadCards(list) {
+  const need = REMOTE ? list.filter((p) => p.t === undefined) : [];
+  if (!need.length) return;
+  try {
+    const rows = await getJson(`${API}/cards?` + need.map((p) => "id=" + encodeURIComponent(p.id)).join("&"));
+    for (const p of need) if (rows[p.id] && p.t === undefined) Object.assign(p, rows[p.id]);
+  } catch {
+    // The cards still show the name, university and field; their text comes with the next batch that loads.
+  }
+}
+
+
 /* ------------------------------------------------------------------ state */
 
 export const state = {
@@ -257,6 +280,12 @@ export function setLens(co) {
 let lastLens;
 function changed() {
   writeUrl();
+  // A new search on the server: show its results once they arrive, not a half-matched list in between.
+  if (needsSearch()) return void startSearch();
+  announce();
+}
+
+function announce() {
   emit("filters");
   const now = lens();
   if (now !== lastLens) {
@@ -318,16 +347,55 @@ function correct(w) {
   return best || w;
 }
 
+/* Searching on the server (REMOTE): the answer for the search box's words, best first. Until it arrives, or if
+   it can't be had, the page falls back to matching what it has of everyone (names, universities, places). */
+let hits = null;      // { q, rank: Map(id -> position), words, corrected } for the last answer
+let asking = null;    // the search on its way
+const answers = new Map();
+
+const needsSearch = () => Boolean(REMOTE && state.q && hits?.q !== state.q);
+/** True while the search box's words are being searched on the server. */
+export const searching = () => needsSearch() && asking === state.q;
+const remoteHits = () => (REMOTE && state.q && hits?.q === state.q && hits.rank ? hits : null);
+
+function runSearch(q) {
+  const key = q.toLowerCase().replace(/\s+/g, " ").trim();
+  const settle = (answer) => {
+    if (state.q !== q) return; // the box has changed since; its own search is under way
+    asking = null;
+    hits = answer
+      ? { q, rank: new Map(answer.ids.map((id, i) => [byId.get(id)?.id || id, i])), words: answer.words, corrected: answer.corrected }
+      : { q, rank: null }; // couldn't reach the server: match locally
+    announce();
+  };
+  if (answers.has(key)) return settle(answers.get(key));
+  asking = q;
+  getJson(`${REMOTE}?q=${encodeURIComponent(q)}`)
+    .then((answer) => { answers.set(key, answer); settle(answer); })
+    .catch(() => settle(null));
+}
+
+/** Start the search for the page's first address (a shared link with ?q=); its results replace the first render. */
+export function startSearch() {
+  if (needsSearch() && asking !== state.q) runSearch(state.q);
+}
+
 /** The search box, split into words, with obvious typos corrected. */
 export function words() {
+  const h = remoteHits();
+  if (h) return h.words;
   if (state.q !== lastQ) {
     lastQ = state.q;
-    lastWords = [...new Set(state.q.toLowerCase().split(/\s+/).filter(Boolean))].map(correct);
+    const typed = [...new Set(state.q.toLowerCase().split(/\s+/).filter(Boolean))];
+    // Without everyone's full text here, a "correction" could only make things worse.
+    lastWords = REMOTE ? typed : typed.map(correct);
   }
   return lastWords;
 }
 /** Words that were corrected, as [typed, used], to tell the reader. */
 export function corrections() {
+  const h = remoteHits();
+  if (h) return h.corrected || [];
   const typed = [...new Set(state.q.toLowerCase().split(/\s+/).filter(Boolean))];
   return typed.map((w, i) => [w, words()[i]]).filter(([a, b]) => a !== b);
 }
@@ -343,6 +411,8 @@ function matches(p, skip, ws) {
   if (state.email && !p.m) return false;
   if (state.phd && !p.sv) return false;
   if (state.grant && !p.gr.length) return false;
+  const h = remoteHits();
+  if (h) return h.rank.has(p.id);
   if (ws.length && !ws.every((w) => termRx(w).test(p.hay))) return false;
   return true;
 }
@@ -366,7 +436,10 @@ export function results() {
   const ws = words();
   const list = people.filter((p) => matches(p, null, ws));
   const by = state.sort;
-  if (by === "relevance" && ws.length) {
+  const h = remoteHits();
+  if (by === "relevance" && h) {
+    list.sort((a, b) => h.rank.get(a.id) - h.rank.get(b.id));
+  } else if (by === "relevance" && ws.length) {
     const scores = new Map(list.map((p) => [p, score(p, ws)]));
     list.sort((a, b) => scores.get(b) - scores.get(a) || a.last.localeCompare(b.last));
   } else if (by === "university") {
@@ -457,4 +530,6 @@ export const absoluteUrl = (open) => new URL(urlFor({ open }), location.href).hr
 
 /* -------------------------------------------------------------- selection */
 
-export const openProfessor = (id, list) => emit("open", { id, list });
+/** A person's own page on the live site; the static copy opens people in the side panel instead. */
+export const profileUrl = (id) => (REMOTE ? `/people/${encodeURIComponent(id)}` : `?p=${encodeURIComponent(id)}`);
+export const openProfessor = (id, list) => (REMOTE ? location.assign(profileUrl(id)) : emit("open", { id, list }));

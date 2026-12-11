@@ -37,7 +37,7 @@ steps:
       - --service-account=humwatan-api@$PROJECT_ID.iam.gserviceaccount.com
       - --allow-unauthenticated
       - --set-secrets=HUMWATAN_DATABASE_URL=humwatan-database-url:latest
-      - --set-env-vars=HUMWATAN_PROXY_HOPS=1,HUMWATAN_CORS_ORIGINS=${_CORS_ORIGIN}
+      - --set-env-vars=HUMWATAN_PROXY_HOPS=1,HUMWATAN_WARM_SEARCH=1,HUMWATAN_CORS_ORIGINS=${_CORS_ORIGIN}
       - --cpu=1
       - --memory=512Mi
       - --concurrency=40

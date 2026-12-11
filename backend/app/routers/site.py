@@ -8,10 +8,11 @@ import hashlib
 import json
 from collections import Counter
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from .. import site_search
 from ..db import data_version, get_db
 from ..models import PakistanInstitution, Person, SiteMeta, SlugAlias
 
@@ -38,6 +39,7 @@ _cache: dict[str, tuple[int, bytes, str]] = {}
 
 def clear_cache() -> None:
     _cache.clear()
+    site_search.clear_cache()
 
 
 def _dumps(value, compact=False) -> str:
@@ -73,8 +75,9 @@ def _meta(db: Session) -> dict:
     return {m.key: m.value for m in db.scalars(select(SiteMeta))}
 
 
-def build_data_js(db: Session) -> str:
-    people, meta = _people(db, Person.pakistan_links), _meta(db)
+def _head(db: Session) -> str:
+    """The lines before the people: when the data was checked, and the directory's settings."""
+    meta = _meta(db)
     aliases = {a.old_slug: slug for a, slug in db.execute(
         select(SlugAlias, Person.slug).join(Person, Person.id == SlugAlias.person_id)
         .where(Person.published.is_(True)).order_by(SlugAlias.old_slug))}
@@ -86,11 +89,32 @@ def build_data_js(db: Session) -> str:
         "regions": meta.get("regions") or {},
         "aliases": aliases,
     }
-    lines = ",\n".join(_dumps(_compact(p), compact=True) for p in people)
-    return (DATA_HEADER
-            + f"window.DIRECTORY_UPDATED = {json.dumps(meta.get('updated'))};\n"
-            + f"window.DIRECTORY_META = {json.dumps(directory_meta)};\n\n"
-            + f"window.PROFESSORS = [\n{lines}\n];\n")
+    return (f"window.DIRECTORY_UPDATED = {json.dumps(meta.get('updated'))};\n"
+            f"window.DIRECTORY_META = {json.dumps(directory_meta)};\n\n")
+
+
+def build_data_js(db: Session) -> str:
+    lines = ",\n".join(_dumps(_compact(p), compact=True) for p in _people(db, Person.pakistan_links))
+    return DATA_HEADER + _head(db) + f"window.PROFESSORS = [\n{lines}\n];\n"
+
+
+# What the home page needs of everyone: enough to draw the points of light, the maps and the filters and to
+# count them. Card text and full profiles load as they are shown, and typed searches run on the server.
+SLIM_KEEP = ("n", "u", "c", "a", "s", "w", "l", "co", "st", "ro", "m", "id")
+SLIM_HEADER = (
+    "// Everyone in the directory, in brief, served by the HumWatan API from its database.\n"
+    "// Fields as in data.js: n = name, u = university, c = field, a = Pakistani institutions attended,\n"
+    "// s = status, w = Pakistani institutions they worked at, l = link type, co = country, st = region,\n"
+    "// ro = role, m = 1 if the faculty profile publishes an email, id = stable link id.\n"
+    "// Searches go to /api/site/search, card text to /api/site/cards and full profiles to /api/site/person.\n\n"
+)
+
+
+def build_people_js(db: Session) -> str:
+    rows = ",\n".join(_dumps({k: v for k, v in _compact(p).items() if k in SLIM_KEEP}, compact=True)
+                      for p in _people(db, Person.pakistan_links))
+    return (SLIM_HEADER + _head(db) + 'window.DIRECTORY_SEARCH = "/api/site/search";\n\n'
+            + f"window.PROFESSORS = [\n{rows}\n];\n")
 
 
 def build_publications_js(db: Session) -> str:
@@ -181,6 +205,54 @@ JSON_TYPE = "application/json; charset=utf-8"
 @router.get("/data.js")
 def data_js(request: Request, db: Session = Depends(get_db)):
     return _serve(request, db, "data.js", lambda: build_data_js(db), JS)
+
+
+@router.get("/people.js")
+def people_js(request: Request, db: Session = Depends(get_db)):
+    return _serve(request, db, "people.js", lambda: build_people_js(db), JS)
+
+
+@router.get("/search")
+def search(q: str = Query("", max_length=200), db: Session = Depends(get_db)):
+    """Everyone matching a search, best first, with the words used (after fixing typos)."""
+    return site_search.search(db, q)
+
+
+CARD_KEEP = ("t", "r", "p")
+
+
+@router.get("/cards")
+def cards(id: list[str] = Query([], max_length=100), db: Session = Depends(get_db)):
+    """The words a card shows beyond what people.js has: title, research and profile link."""
+    rows = site_search.corpus(db).rows
+    return {i: {k: rows[i].get(k) for k in CARD_KEEP} for i in id[:100] if i in rows}
+
+
+@router.get("/person/{name}")
+def person(name: str, db: Session = Depends(get_db)):
+    """One person in full, for their profile page: as data.js writes them, with their latest papers (pb), PhD note
+    (sv, svUrl), grants (gr), up to four similar people (sim, in brief) and when each of those was checked."""
+    slug = name.removesuffix(".json")
+    c = site_search.corpus(db)
+    row = c.rows.get(slug)
+    if not row:
+        alias = db.scalar(select(Person.slug).join(SlugAlias, SlugAlias.person_id == Person.id)
+                          .where(SlugAlias.old_slug == slug, Person.published.is_(True)))
+        row = c.rows.get(alias) if alias else None
+    if not row:
+        raise HTTPException(404, "No one with that profile address")
+    keep = ("id", "n", "u", "c", "a")
+    sim = [{k: c.rows[i].get(k) for k in keep} for i in c.similar(row["id"])]
+    regions = _meta(db).get("regions") or {}
+    return {**row, "sim": sim, "checked": c.checked, "updated": c.updated.get(row["id"], ""),
+            "region": site_search.STATE_NAMES.get(row.get("st") or "") or regions.get(row.get("st") or "", "")}
+
+
+@router.get("/sitemap.json")
+def sitemap(db: Session = Depends(get_db)):
+    """Every profile page's address and the date it last changed."""
+    c = site_search.corpus(db)
+    return [{"id": e.id, "updated": c.updated.get(e.id, "")} for e in c.entries]
 
 
 @router.get("/publications.js")

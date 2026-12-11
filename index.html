@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%DB%81%D9%85%20%D9%88%D8%B7%D9%86&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/main.css?v=12394549">
+<link rel="stylesheet" href="assets/css/main.css?v=6eaa7fd5">
 <script>
   (function () {
     try {
@@ -182,11 +182,11 @@
               <label class="visually-hidden" for="q">Search by name, research topic, university or city</label>
               <input id="q" type="search" placeholder="Search name, research topic, university…" autocomplete="off">
               <kbd aria-hidden="true">/</kbd>
+              <button type="button" class="filters-open" id="filters-open" aria-controls="filters" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                <span class="visually-hidden">Filters</span> <span class="pill-count" id="filters-count" hidden></span>
+              </button>
             </div>
-            <button type="button" class="btn ghost filters-open" id="filters-open">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-              Filters <span class="pill-count" id="filters-count" hidden></span>
-            </button>
           </div>
           <div class="results-meta">
             <p class="results-count" id="results-count" aria-live="polite"></p>
@@ -311,23 +311,23 @@
 <script type="importmap">
 {
  "imports": {
-  "./assets/js/directory.js": "./assets/js/directory.js?v=2830bc1e",
+  "./assets/js/directory.js": "./assets/js/directory.js?v=7602ca14",
   "./assets/js/embed.js": "./assets/js/embed.js?v=69eb2eb6",
   "./assets/js/forms.js": "./assets/js/forms.js?v=6f27e639",
-  "./assets/js/panel.js": "./assets/js/panel.js?v=7bebda2f",
+  "./assets/js/panel.js": "./assets/js/panel.js?v=adc89ccc",
   "./assets/js/regions/au.js": "./assets/js/regions/au.js?v=7f7f4272",
   "./assets/js/regions/ca.js": "./assets/js/regions/ca.js?v=14617bd2",
   "./assets/js/regions/de.js": "./assets/js/regions/de.js?v=3db6acd3",
   "./assets/js/regions/gb.js": "./assets/js/regions/gb.js?v=277b69ba",
   "./assets/js/regions/kr.js": "./assets/js/regions/kr.js?v=fc529a0d",
   "./assets/js/regions/us.js": "./assets/js/regions/us.js?v=2ba7fbef",
-  "./assets/js/store.js": "./assets/js/store.js?v=8783cd92",
+  "./assets/js/store.js": "./assets/js/store.js?v=89f996d3",
   "./assets/js/utils.js": "./assets/js/utils.js?v=9138bcf2",
   "./assets/js/viz.js": "./assets/js/viz.js?v=66fa8661",
   "./assets/js/world.js": "./assets/js/world.js?v=acbf5270"
  }
 }
 </script>
-<script type="module" src="assets/js/main.js?v=5e3dc843"></script>
+<script type="module" src="assets/js/main.js?v=07ba4e29"></script>
 </body>
 </html>

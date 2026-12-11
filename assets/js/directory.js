@@ -3,6 +3,7 @@ import {
   people, state, FIELDS, FIELD_SHORT, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
   on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount, hasFilters,
   openProfessor, absoluteUrl, fieldColor, countryName, countryShort, regionName, regionShort, lens,
+  loadCards, searching, startSearch, profileUrl, REMOTE,
 } from "./store.js";
 
 const BATCH = window.matchMedia("(max-width: 600px)").matches ? 10 : 18;
@@ -23,7 +24,9 @@ export function card(p, i = 0, ws = words()) {
       : `<li><span class="tie plain">${esc(LINKS[p.l] || "Connection to Pakistan")}</span></li>`;
   const badge = p.s !== "active" ? `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>` : p.m ? `<span class="mail-dot" role="img" title="Email address on their faculty profile" aria-label="Email address on their faculty profile">${ICONS.mail}</span>` : "";
   return `<article class="card" style="--fc:${fieldColor(p)};--i:${i % BATCH}" data-id="${esc(p.id)}">
-    <button type="button" class="card-hit" aria-label="Open details for ${esc(p.n)}"></button>
+    ${REMOTE
+      ? `<a class="card-hit" href="${esc(profileUrl(p.id))}" aria-label="Open details for ${esc(p.n)}"></a>`
+      : `<button type="button" class="card-hit" aria-label="Open details for ${esc(p.n)}"></button>`}
     <div class="card-top">
       <span class="avatar" aria-hidden="true">${esc(initials(p.n))}</span>
       <div><h3>${highlight(p.n, ws)}</h3><p class="ptitle">${esc(p.t)}</p>${p.sv ? `<p class="phd-pill" title="Their university profile says they are accepting PhD students">Accepting PhD students</p>` : ""}${p.gr.length ? `<p class="phd-pill grant-pill" title="Public grant records show they lead an active research grant">Active research grant</p>` : ""}</div>
@@ -33,7 +36,7 @@ export function card(p, i = 0, ws = words()) {
     <ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>
     <div class="card-foot">
       <span class="ftag" title="${esc(p.c)}">${esc(FIELD_SHORT[p.c] || p.c)}</span>
-      <span class="card-links">${badge}<a href="${esc(p.p)}" target="_blank" rel="noopener">Profile ${ICONS.external}</a></span>
+      <span class="card-links">${badge}${p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener">Profile ${ICONS.external}</a>` : ""}</span>
     </div>
   </article>`;
 }
@@ -154,6 +157,10 @@ function renderCount() {
   $("#results-count").innerHTML = list.length === total
     ? `<b>${fmt(total)}</b> people`
     : `<b>${fmt(list.length)}</b> ${list.length === 1 ? "person" : "people"} <small>of ${fmt(total)}</small>`;
+  // The filter sheet's button says what it will show.
+  $("#filters-apply").textContent = list.length
+    ? `Show ${fmt(list.length)} ${list.length === 1 ? "person" : "people"}`
+    : "No one matches these filters";
   const fixed = corrections();
   if (fixed.length) {
     $("#results-count").insertAdjacentHTML("beforeend", ` <small class="search-fix">Showing results for ${fixed.map(([, w]) => `“${esc(w)}”`).join(", ")}</small>`);
@@ -181,9 +188,40 @@ function emptyState() {
   </div>`;
 }
 
+let rendering = 0;
+let queue = Promise.resolve();
+
+// Back from a profile page: the same search, with as many cards as were showing and at the same place.
+const RETURN_KEY = "humwatan.return";
+const RETURN_MAX = 90; // cards brought back at once; one /cards call fetches up to 100
+let returning = null;
+function readReturn() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null");
+    sessionStorage.removeItem(RETURN_KEY);
+    const back = performance.getEntriesByType?.("navigation")[0]?.type === "back_forward";
+    if (saved && back && saved.url === location.search) {
+      returning = saved;
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    }
+  } catch {}
+}
+function saveReturn() {
+  try {
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({ url: location.search, shown, y: Math.round(scrollY) }));
+  } catch {}
+}
+
 function renderResults() {
+  if (searching()) {
+    // A shared link with a search: wait for the server's answer rather than show a half-matched list.
+    $("#results-count").innerHTML = `<span class="muted">Searching…</span>`;
+    return;
+  }
   list = results();
   shown = 0;
+  rendering++;
+  queue = Promise.resolve();
   const grid = $("#grid");
   grid.dataset.view = state.view;
   grid.innerHTML = list.length ? "" : emptyState();
@@ -191,13 +229,23 @@ function renderResults() {
   renderCount();
 }
 
+/** Add the next batch of cards, once their text has loaded. Batches go in order, and a new search drops any
+ * batch still loading for the old one. */
 function more() {
-  if (shown >= list.length) return updateMore();
-  const ws = words();
-  const next = list.slice(shown, shown + BATCH);
-  $("#grid").insertAdjacentHTML("beforeend", next.map((p, i) => card(p, i, ws)).join(""));
-  shown += next.length;
-  updateMore();
+  queue = queue.then(async () => {
+    if (shown >= list.length) return updateMore();
+    const run = rendering;
+    const ws = words();
+    const back = returning;
+    returning = null;
+    const next = list.slice(shown, shown + Math.max(BATCH, Math.min(back?.shown || 0, RETURN_MAX)));
+    shown += next.length;
+    await loadCards(next);
+    if (run !== rendering) return;
+    $("#grid").insertAdjacentHTML("beforeend", next.map((p, i) => card(p, i, ws)).join(""));
+    updateMore();
+    if (back) requestAnimationFrame(() => window.scrollTo({ top: back.y, behavior: "instant" }));
+  });
 }
 
 function updateMore() {
@@ -251,6 +299,7 @@ function bindEvents() {
       else reset();
       return;
     }
+    if (e.target.closest("a.card-hit")) return saveReturn();
     if (e.target.closest("a")) return;
     const c = e.target.closest(".card");
     if (c) openProfessor(c.dataset.id, list);
@@ -269,6 +318,7 @@ function bindEvents() {
   const openSheet = (on) => {
     filters.classList.toggle("open", on);
     document.body.classList.toggle("locked", on);
+    $("#filters-open").setAttribute("aria-expanded", String(on));
     if (on) {
       backdrop = document.createElement("div");
       backdrop.className = "panel-backdrop";
@@ -303,7 +353,9 @@ function bindEvents() {
 }
 
 export function initDirectory() {
+  if (REMOTE) readReturn();
   buildFilters();
   bindEvents();
+  startSearch();
   renderAll();
 }
