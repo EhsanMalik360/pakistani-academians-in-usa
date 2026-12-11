@@ -1,7 +1,7 @@
-import { $, $$, esc, fmt, initials, shortSchool, toast, copyText, ICONS } from "./utils.js";
+import { $, $$, esc, fmt, initials, shortSchool, ICONS } from "./utils.js";
 import {
-  people, byId, FIELD_SHORT, LINKS, STATUS, ROLES, SUPERVISION, GRANTS, PUBLICATIONS, on, only, toggle,
-  writeUrl, absoluteUrl, fieldColor, countryName, regionName, placeOf,
+  people, byId, FIELD_SHORT, LINKS, STATUS, ROLES, SUPERVISION, GRANTS, on, only, toggle,
+  writeUrl, fieldColor, countryName, regionName, placeOf,
 } from "./store.js";
 import { goToDirectory } from "./viz.js";
 
@@ -99,7 +99,6 @@ function professorHtml(p) {
       <div class="p-badges">${badges}</div>
       <div class="p-actions">
         <a class="btn primary" href="${esc(p.p)}" target="_blank" rel="noopener">Open faculty profile ${ICONS.external}</a>
-        <button type="button" class="btn ghost" data-act="link">${ICONS.link} Copy link</button>
       </div>
     </div>
     <section class="p-section"><h3>Research</h3><p>${esc(p.r)}</p></section>
@@ -120,7 +119,6 @@ function professorHtml(p) {
         <dt>Role</dt><dd>${esc(ROLES[p.ro] || p.ro)}${p.ro === "researcher" ? ". Often a friendly first contact, though they usually can’t admit students on their own." : ""}</dd>
         ${p.sv ? `<dt>PhD students</dt><dd>Their <a href="${esc(p.svUrl)}" target="_blank" rel="noopener">${p.svUrl === p.p ? "university profile" : "university research profile"}</a> says “${esc(p.sv)}”${checkedOn()}. That usually means they are open to supervising; ask whether funding is available.</dd>` : ""}
         ${p.gr.length ? `<dt>Research funding</dt><dd>${grantLine(p.gr)}</dd>` : ""}
-        ${p.pb?.w?.length ? `<dt>Recent papers</dt><dd>${paperLine(p.pb)}</dd>` : ""}
         <dt>Status</dt><dd>${esc(STATUS[p.s] || p.s)}${p.s !== "active" ? ". Less likely to take new students." : ""}</dd>
         <dt>Contact</dt><dd>${p.m ? "Their faculty profile publishes an email address." : "Use the contact details on their faculty profile."} We don’t copy emails here.</dd>
       </dl>
@@ -151,13 +149,6 @@ function grantLine(grants) {
   const items = grants.map((g) => `<li><a href="${esc(g.u)}" target="_blank" rel="noopener">${esc(g.t)}</a> <span class="muted">${esc(FUNDERS[g.s] || g.s)}, until ${esc(monthYear(g.e))}</span></li>`).join("");
   const lead = grants.length > 1 ? `Leads ${grants.length === 3 ? "at least 3" : grants.length} active research grants` : "Leads an active research grant";
   return `${lead}, according to public grant records${checkedOn(GRANTS.checked)}:<ul class="grant-list">${items}</ul>Grants often pay for PhD students and research assistants, but this doesn’t mean a funded place is open; ask them.`;
-}
-
-/** Their latest papers at this university, newest first, each linking to the paper (its DOI where there is one). */
-function paperLine(pb) {
-  const link = (u, text) => /^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : text;
-  const items = pb.w.map((w) => `<li>${link(w.u, esc(w.t))} <span class="muted">${[w.v, w.y].filter(Boolean).map(esc).join(", ")}</span></li>`).join("");
-  return `<ul class="grant-list">${items}</ul>From ${link(`https://openalex.org/authors/${encodeURIComponent(pb.a)}`, "OpenAlex")}, the open catalogue of research, matched by name, university and research area${checkedOn(PUBLICATIONS.checked)}. Reading one or two before you write to them makes for a much better first email.`;
 }
 
 /* ------------------------------------------------------------ open views */
@@ -206,14 +197,6 @@ function step(dir) {
 /* ---------------------------------------------------------------- events */
 
 export function initPanel() {
-  // Papers load after the page; if someone's panel is already open when they arrive, show them.
-  window.addEventListener("humwatan:publications", () => {
-    if (mode === "prof" && current?.pb) {
-      const top = $("#panel-body").scrollTop;
-      openProfessor(current.id, list);
-      $("#panel-body").scrollTop = top;
-    }
-  });
   $("#panel-close").addEventListener("click", close);
   $("#panel-backdrop").addEventListener("click", close);
   $("#panel-prev").addEventListener("click", () => step(-1));
@@ -233,7 +216,7 @@ export function initPanel() {
     }
   });
 
-  $("#panel-body").addEventListener("click", async (e) => {
+  $("#panel-body").addEventListener("click", (e) => {
     const t = e.target.closest("[data-act], [data-open], [data-school]");
     if (!t) return;
     if (t.dataset.open) return openProfessor(t.dataset.open, list);
@@ -242,10 +225,6 @@ export function initPanel() {
       close();
       goToDirectory();
       return;
-    }
-    const act = t.dataset.act;
-    if (act === "link" && current) {
-      toast((await copyText(absoluteUrl(current.id))) ? "Link to this professor copied" : "Couldn’t copy the link");
     }
   });
 

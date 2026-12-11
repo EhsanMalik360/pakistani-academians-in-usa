@@ -4,8 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Script from "next/script";
 
 import {
-  FIELD_SHORT, FUNDERS, LINKS, REFRESH_SECONDS, ROLES, STATUS, checkedOn, countryName, fieldColor, getPerson,
-  initials, isHttps, monthYear, placeOf, shortSchool, summary, type Person,
+  FIELD_SHORT, FUNDERS, LINKS, ROLES, STATUS, checkedOn, fieldColor, getPerson, initials, isHttps, monthYear,
+  placeOf, summary, type Person,
 } from "@/lib/person";
 import { SITE_URL, moduleMap, stamped } from "@/lib/site";
 
@@ -72,11 +72,9 @@ function Link({ href, children }: { href?: string; children: ReactNode }) {
 }
 
 function Grants({ p }: { p: Person }) {
-  const n = p.gr.length;
-  const lead = n > 1 ? `Leads ${n === 3 ? "at least 3" : n} active research grants` : "Leads an active research grant";
   return (
     <>
-      {lead}, according to public grant records{checkedOn(p.checked.grants)}:
+      <p>From public grant records{checkedOn(p.checked.grants)}. Grants often pay for PhD students and research assistants.</p>
       <ul className="grant-list">
         {p.gr.map((g) => (
           <li key={g.u || g.t}>
@@ -84,25 +82,6 @@ function Grants({ p }: { p: Person }) {
           </li>
         ))}
       </ul>
-      Grants often pay for PhD students and research assistants, but this doesn’t mean a funded place is open; ask them.
-    </>
-  );
-}
-
-function Papers({ p }: { p: Person }) {
-  const pb = p.pb!;
-  return (
-    <>
-      <ul className="grant-list">
-        {pb.w.map((w) => (
-          <li key={w.u || w.t}>
-            <Link href={w.u}>{w.t}</Link> <span className="muted">{[w.v, w.y].filter(Boolean).join(", ")}</span>
-          </li>
-        ))}
-      </ul>
-      From <Link href={pb.a ? `https://openalex.org/authors/${encodeURIComponent(pb.a)}` : undefined}>OpenAlex</Link>, the
-      open catalogue of research, matched by name, university and research area{checkedOn(p.checked.publications)}.
-      Reading one or two before you write to them makes for a much better first email.
     </>
   );
 }
@@ -111,7 +90,6 @@ export default async function PersonPage({ params }: Props) {
   const p = await load(params);
   const color = fieldColor(p.c);
   const sourceUrl = p.e || p.p;
-  const schoolLink = (s: string) => `/?school=${encodeURIComponent(s)}#directory`;
   return (
     <>
       <link rel="icon" href={ICON} />
@@ -169,27 +147,19 @@ export default async function PersonPage({ params }: Props) {
               </div>
             </div>
             <div>
-              <p className="p-title">{p.t}</p>
+              <p className="p-title">
+                {p.t}
+                {p.s !== "active" ? <> <span className="badge">{STATUS[p.s] || p.s}</span></> : null}
+              </p>
               <p className="p-where">
                 {p.d ? <>{p.d}<br /></> : null}
                 <strong>{p.u}</strong> · {placeOf(p)}
               </p>
-              <div className="p-badges">
-                <span className="badge">{STATUS[p.s] || p.s}</span>
-                <span className="badge">{ROLES[p.ro] || p.ro}</span>
-                <span className="badge">{LINKS[p.l] || "Connection to Pakistan"}</span>
-                {p.m ? <span className="badge badge-mail">Email on profile</span> : null}
-                {p.sv ? <span className="badge badge-phd">Accepting PhD students</span> : null}
-                {p.gr.length ? <span className="badge badge-grant">Active research grant</span> : null}
-              </div>
-              <div className="p-actions">
-                {isHttps(p.p) || /^http:\/\//.test(p.p) ? (
+              {isHttps(p.p) || /^http:\/\//.test(p.p) ? (
+                <div className="p-actions">
                   <a className="btn primary" href={p.p} target="_blank" rel="noopener">Open faculty profile <External /></a>
-                ) : null}
-                <button type="button" className="btn ghost" data-act="link" data-url={pageUrl(p.id)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg> Copy link
-                </button>
-              </div>
+                </div>
+              ) : null}
             </div>
 
             {p.r ? (
@@ -198,59 +168,35 @@ export default async function PersonPage({ params }: Props) {
 
             <section className="p-section">
               <h2>Connection to Pakistan</h2>
-              <p className="p-connection">{p.k}</p>
-              {p.a?.length ? (
-                <ul className="ties" style={{ marginTop: "0.9rem" }}>
-                  {p.a.map((s) => (
-                    <li key={s}><a className="tie" href={schoolLink(s)}>{s} · see all alumni</a></li>
-                  ))}
-                </ul>
-              ) : null}
+              <p className="p-connection">{p.k || LINKS[p.l]}</p>
               {p.q ? (
                 <blockquote className="p-quote">
                   {p.q}
                   <cite>From <a href={sourceUrl} target="_blank" rel="noopener">the public source</a></cite>
                 </blockquote>
               ) : p.e ? (
-                <p style={{ marginTop: "0.75rem" }}>
-                  <a href={p.e} target="_blank" rel="noopener">See the public source</a>
-                </p>
+                <p className="p-source"><a href={p.e} target="_blank" rel="noopener">See the public source</a></p>
               ) : null}
             </section>
 
-            <section className="p-section">
-              <h2>At a glance</h2>
-              <dl className="p-dl">
-                <dt>University</dt><dd>{p.u}</dd>
-                {p.d ? <><dt>Department</dt><dd>{p.d}</dd></> : null}
-                {p.f ? <><dt>Field as listed</dt><dd>{p.f}</dd></> : null}
-                <dt>Country</dt><dd>{countryName(p.co)}</dd>
-                {p.region ? <><dt>{p.co === "US" ? "State" : "Region"}</dt><dd>{p.region}</dd></> : null}
-                <dt>Role</dt>
-                <dd>
-                  {ROLES[p.ro] || p.ro}
-                  {p.ro === "researcher" ? ". Often a friendly first contact, though they usually can’t admit students on their own." : ""}
-                </dd>
-                {p.sv ? (
-                  <>
-                    <dt>PhD students</dt>
-                    <dd>
-                      Their <a href={p.svUrl || p.p} target="_blank" rel="noopener">{p.svUrl && p.svUrl !== p.p ? "university research profile" : "university profile"}</a>{" "}
-                      says “{p.sv}”{checkedOn(p.checked.supervision)}. That usually means they are open to supervising; ask whether funding is available.
-                    </dd>
-                  </>
-                ) : null}
-                {p.gr.length ? <><dt>Research funding</dt><dd><Grants p={p} /></dd></> : null}
-                {p.pb?.w?.length ? <><dt>Recent papers</dt><dd><Papers p={p} /></dd></> : null}
-                <dt>Status</dt>
-                <dd>{STATUS[p.s] || p.s}{p.s !== "active" ? ". Less likely to take new students." : ""}</dd>
-                <dt>Contact</dt>
-                <dd>{p.m ? "Their faculty profile publishes an email address." : "Use the contact details on their faculty profile."} We don’t copy emails here.</dd>
-              </dl>
-              <p className="p-fix">
-                Something out of date? <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`}>Suggest a correction</a>. If this is you, you can also ask to be removed.
-              </p>
-            </section>
+            {p.sv ? (
+              <section className="p-section">
+                <h2>PhD students</h2>
+                <p>
+                  Their <a href={p.svUrl || p.p} target="_blank" rel="noopener">university profile</a> says “{p.sv}”
+                  {checkedOn(p.checked.supervision)}. Ask whether funding is available.
+                </p>
+              </section>
+            ) : null}
+
+            {p.gr.length ? (
+              <section className="p-section"><h2>Research funding</h2><Grants p={p} /></section>
+            ) : null}
+
+            <p className="p-fix">
+              {p.m ? "Their faculty profile lists an email address. " : ""}
+              Something out of date, or is this you? <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`}>Ask for a change or removal</a>.
+            </p>
 
             {p.sim.length ? (
               <section className="p-section">
@@ -259,7 +205,7 @@ export default async function PersonPage({ params }: Props) {
                   {p.sim.map((x) => (
                     <a key={x.id} href={`/people/${encodeURIComponent(x.id)}`} style={{ "--fc": fieldColor(x.c) } as CSSProperties}>
                       <span className="avatar" aria-hidden="true">{initials(x.n)}</span>
-                      <span><strong>{x.n}</strong><span>{x.u}{x.a?.[0] ? " · " + shortSchool(x.a[0]) : ""}</span></span>
+                      <span><strong>{x.n}</strong><span>{x.u}</span></span>
                     </a>
                   ))}
                 </div>
@@ -275,14 +221,8 @@ export default async function PersonPage({ params }: Props) {
             <a className="brand" href="/"><span className="brand-word">HumWatan</span><span className="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span></a>
             <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
           </div>
-          <div>
-            <h2>Help keep it accurate</h2>
-            <p>Listed here? <a href={`/?fix=${encodeURIComponent(p.id)}`}>Ask for a change or removal</a> at any time.</p>
-            <p>Titles change, so confirm details on the faculty profile.</p>
-          </div>
         </div>
       </footer>
-      <div className="toast" id="toast" role="status" aria-live="polite"></div>
 
       <script type="importmap" dangerouslySetInnerHTML={{ __html: MODULES }} />
       <Script type="module" src={SCRIPT} strategy="afterInteractive" crossOrigin="anonymous" />

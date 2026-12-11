@@ -255,7 +255,7 @@ def test_cards_and_profiles_load_on_demand(client, editor):
     person = client.get(f"/api/site/person/{pid}.json").json()
     assert person["n"] == "Atif Mian" and person["region"] == "New Jersey" and person["updated"]
     assert len(person["sim"]) <= 4 and pid not in [x["id"] for x in person["sim"]]
-    assert {"pb", "sv", "gr", "checked"} <= set(person)
+    assert {"sv", "gr", "checked"} <= set(person) and "pb" not in person
     ids = [x["id"] for x in client.get("/api/site/sitemap.json").json()]
     assert len(ids) == 2869 and pid in ids
     assert client.get("/api/site/person/no-such-person.json").status_code == 404

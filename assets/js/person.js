@@ -1,5 +1,5 @@
-// A person's own page (/people/<id>): the theme switch, "Copy link", and a way back to the search they came from.
-import { $, store, toast, copyText } from "./utils.js";
+// A person's own page (/people/<id>): the theme switch, and a way back to the search they came from.
+import { $, store } from "./utils.js";
 
 function initTheme() {
   const btn = $("#theme-toggle");
@@ -19,12 +19,7 @@ function initTheme() {
 }
 
 function initActions() {
-  document.addEventListener("click", async (e) => {
-    const copy = e.target.closest('[data-act="link"]');
-    if (copy) {
-      toast((await copyText(copy.dataset.url || location.href)) ? "Link to this professor copied" : "Couldn’t copy the link");
-      return;
-    }
+  document.addEventListener("click", (e) => {
     // Came here from the directory: go back to it, with the search and the place in the list as they were.
     const back = e.target.closest("[data-back]");
     if (back && document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {

@@ -230,8 +230,8 @@ def cards(id: list[str] = Query([], max_length=100), db: Session = Depends(get_d
 
 @router.get("/person/{name}")
 def person(name: str, db: Session = Depends(get_db)):
-    """One person in full, for their profile page: as data.js writes them, with their latest papers (pb), PhD note
-    (sv, svUrl), grants (gr), up to four similar people (sim, in brief) and when each of those was checked."""
+    """One person in full, for their profile page: as data.js writes them, with their PhD note (sv, svUrl), grants
+    (gr), up to four similar people (sim, in brief) and when each of those was checked."""
     slug = name.removesuffix(".json")
     c = site_search.corpus(db)
     row = c.rows.get(slug)
@@ -244,6 +244,7 @@ def person(name: str, db: Session = Depends(get_db)):
     keep = ("id", "n", "u", "c", "a")
     sim = [{k: c.rows[i].get(k) for k in keep} for i in c.similar(row["id"])]
     regions = _meta(db).get("regions") or {}
+    row = {k: v for k, v in row.items() if k != "pb"}  # papers aren't shown on profiles
     return {**row, "sim": sim, "checked": c.checked, "updated": c.updated.get(row["id"], ""),
             "region": site_search.STATE_NAMES.get(row.get("st") or "") or regions.get(row.get("st") or "", "")}
 

@@ -32,7 +32,6 @@ export function card(p, i = 0, ws = words()) {
       <div><h3>${highlight(p.n, ws)}</h3><p class="ptitle">${esc(p.t)}</p>${p.sv ? `<p class="phd-pill" title="Their university profile says they are accepting PhD students">Accepting PhD students</p>` : ""}${p.gr.length ? `<p class="phd-pill grant-pill" title="Public grant records show they lead an active research grant">Active research grant</p>` : ""}</div>
     </div>
     <p class="where"><span>${highlight(p.u, ws)}</span><span class="st" title="${esc([regionName(p.st), countryName(p.co)].filter(Boolean).join(", "))}">${esc([regionShort(p.st), countryShort(p.co)].filter(Boolean).join(" · "))}</span></p>
-    <p class="research">${highlight(p.r, ws)}</p>
     <ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>
     <div class="card-foot">
       <span class="ftag" title="${esc(p.c)}">${esc(FIELD_SHORT[p.c] || p.c)}</span>

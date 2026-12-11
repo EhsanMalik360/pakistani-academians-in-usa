@@ -7,7 +7,6 @@ export const API = (process.env.HUMWATAN_API_URL || "http://127.0.0.1:8010").rep
 export const REFRESH_SECONDS = 600;
 
 export type Grant = { s: string; t: string; e: string; u: string };
-export type Paper = { t: string; y: number | null; v: string; u: string };
 export type Similar = { id: string; n: string; u: string; c: string; a: string[] };
 
 export type Person = {
@@ -31,12 +30,11 @@ export type Person = {
   st?: string;
   ro: string;
   m: number;
-  pb: { a: string | null; n: number | null; w: Paper[] } | null;
   sv: string;
   svUrl: string;
   gr: Grant[];
   sim: Similar[];
-  checked: { publications?: string; supervision?: string; grants?: string };
+  checked: { supervision?: string; grants?: string };
   updated: string;
   region: string;
 };
