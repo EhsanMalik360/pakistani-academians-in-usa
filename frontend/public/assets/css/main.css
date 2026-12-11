@@ -735,9 +735,13 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .card-foot { margin-top: auto; padding-top: 0.7rem; border-top: 1px dashed var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .ftag { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fc); }
 .ftag::before { content: ""; display: inline-block; vertical-align: 0.05em; width: 7px; height: 7px; margin-right: 0.4rem; border-radius: 50%; background: currentColor; }
-.card-links { flex: none; display: flex; gap: 0.6rem; align-items: center; font-size: 0.86rem; margin-left: auto; }
+.card-links { flex: none; display: flex; gap: 0.5rem; align-items: center; font-size: 0.86rem; margin-left: auto; }
 .card-links a { font-weight: 500; text-decoration: none; display: inline-flex; gap: 0.25rem; align-items: center; }
 .card-links a svg { width: 14px; height: 14px; }
+.card-links .badge { letter-spacing: 0.02em; padding: 0.1rem 0.45rem; }
+/* A narrow card with a status badge: the link keeps its icon, so the field still fits. */
+.grid[data-view="cards"] .card { container-type: inline-size; }
+@container (max-width: 16.5rem) { .card-foot:has(.badge) .link-word { display: none; } }
 .card-links a:hover { text-decoration: underline; }
 .badge { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.5; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--rule-2); border-radius: 99px; padding: 0.1rem 0.55rem; }
 .mail-dot { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); flex: none; }
@@ -881,6 +885,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .person-back:hover { color: var(--ink); text-decoration: none; }
 .person-back svg { width: 16px; height: 16px; }
 .p-source { margin-top: 0.75rem; }
+.p-listed { color: var(--muted); text-transform: none; letter-spacing: 0.02em; }
+.p-connection + .p-lead { margin-top: 0.9rem; }
+.p-lead { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.45rem; }
+.p-hint { margin-top: 0.5rem; font-size: 0.82rem; color: var(--muted); }
+.p-notes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; color: var(--ink-2); font-size: 0.93rem; }
 .person .p-title .badge { margin-left: 0.4rem; vertical-align: 0.1em; }
 .person > * { animation: fade-up 0.5s var(--ease) both; }
 .person > *:nth-child(2) { animation-delay: 0.04s; }

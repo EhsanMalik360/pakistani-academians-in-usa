@@ -35,6 +35,18 @@ export const FIELD_SHORT = {
   Education: "Education",
   Law: "Law",
 };
+/** Shorter still, for the foot of a card, where the field shares a line with the email mark and the profile link. */
+export const FIELD_TAG = {
+  "Medicine and public health": "Medicine",
+  "Computer science": "Computing",
+  Engineering: "Engineering",
+  "Natural sciences and mathematics": "Sci/Maths",
+  "Economics and finance": "Econ/Finance",
+  "Business and management": "Business",
+  "Humanities and social sciences": "Hum/Soc Sci",
+  Education: "Education",
+  Law: "Law",
+};
 export const LINKS = {
   born: "Born in Pakistan",
   origin: "Pakistani heritage",

@@ -1,6 +1,6 @@
 import { $, $$, esc, fmt, plural, debounce, highlight, initials, shortSchool, toast, copyText, ICONS } from "./utils.js";
 import {
-  people, state, FIELDS, FIELD_SHORT, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
+  people, state, FIELDS, FIELD_SHORT, FIELD_TAG, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
   on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount, hasFilters,
   openProfessor, absoluteUrl, fieldColor, countryName, countryShort, regionName, regionShort, lens,
   loadCards, searching, startSearch, profileUrl, REMOTE,
@@ -34,8 +34,8 @@ export function card(p, i = 0, ws = words()) {
     <p class="where"><span>${highlight(p.u, ws)}</span><span class="st" title="${esc([regionName(p.st), countryName(p.co)].filter(Boolean).join(", "))}">${esc([regionShort(p.st), countryShort(p.co)].filter(Boolean).join(" · "))}</span></p>
     <ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>
     <div class="card-foot">
-      <span class="ftag" title="${esc(p.c)}">${esc(FIELD_SHORT[p.c] || p.c)}</span>
-      <span class="card-links">${badge}${p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener">Profile ${ICONS.external}</a>` : ""}</span>
+      <span class="ftag" title="${esc(p.c)}">${esc(FIELD_TAG[p.c] || p.c)}</span>
+      <span class="card-links">${badge}${p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener" aria-label="Faculty profile (opens their university page)"><span class="link-word">Profile</span> ${ICONS.external}</a>` : ""}</span>
     </div>
   </article>`;
 }

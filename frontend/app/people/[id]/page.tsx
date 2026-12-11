@@ -5,7 +5,7 @@ import Script from "next/script";
 
 import {
   FIELD_SHORT, FUNDERS, LINKS, ROLES, STATUS, checkedOn, fieldColor, getPerson, initials, isHttps, monthYear,
-  placeOf, summary, type Person,
+  placeOf, shortSchool, summary, type Person,
 } from "@/lib/person";
 import { SITE_URL, moduleMap, stamped } from "@/lib/site";
 
@@ -74,7 +74,10 @@ function Link({ href, children }: { href?: string; children: ReactNode }) {
 function Grants({ p }: { p: Person }) {
   return (
     <>
-      <p>From public grant records{checkedOn(p.checked.grants)}. Grants often pay for PhD students and research assistants.</p>
+      <p>
+        From public grant records{checkedOn(p.checked.grants)}. Grants often pay for PhD students and research assistants,
+        but this doesn’t mean a funded place is open; ask them.
+      </p>
       <ul className="grant-list">
         {p.gr.map((g) => (
           <li key={g.u || g.t}>
@@ -89,7 +92,25 @@ function Grants({ p }: { p: Person }) {
 export default async function PersonPage({ params }: Props) {
   const p = await load(params);
   const color = fieldColor(p.c);
-  const sourceUrl = p.e || p.p;
+  const source = (p.e || "").split(/\s*;\s*/).find(isHttps) || "";
+  const sourceUrl = source || p.p;
+  const schoolLink = (s: string) => `/?school=${encodeURIComponent(s)}#directory`;
+  // The field as their university lists it, when it says more than the broad field and the department.
+  const listed = p.f && ![p.c, FIELD_SHORT[p.c] || "", p.d || ""].some((x) => x.toLowerCase().includes(p.f!.toLowerCase())) ? p.f : "";
+  const broad = FIELD_SHORT[p.c] || p.c;
+  // "Engineering · Electrical engineering" would say it twice: the listed field alone is enough then.
+  const fieldLabel = listed && listed.toLowerCase().includes(broad.toLowerCase()) ? <>{listed}</> : (
+    <>{broad}{listed ? <span className="p-listed"> · {listed}</span> : null}</>
+  );
+  const has = (text: string | undefined, part: string) => !!text && text.toLowerCase().includes(part.toLowerCase());
+  // A department or status the title (or listed field) already gives isn't said again.
+  const department = p.d && !has(p.t, p.d) && !has(listed, p.d) ? p.d : "";
+  const status = STATUS[p.s] || p.s;
+  const showStatus = p.s !== "active" && !has(p.t, status.slice(0, 6));
+  const studied = p.a || [];
+  const worked = studied.length ? [] : p.w || [];
+  // The connection line is usually just "Studied at …" or "Worked at …": the institutions below say that already.
+  const connection = /^(Studied|Worked) at /.test(p.k || "") && (studied.length || worked.length) ? "" : p.k || LINKS[p.l];
   return (
     <>
       <link rel="icon" href={ICON} />
@@ -142,17 +163,17 @@ export default async function PersonPage({ params }: Props) {
             <div className="p-head" style={{ "--fc": color } as CSSProperties}>
               <span className="avatar" aria-hidden="true">{initials(p.n)}</span>
               <div>
-                <p className="eyebrow" style={{ color }}>{FIELD_SHORT[p.c] || p.c}</p>
+                <p className="eyebrow" style={{ color }}><span>{fieldLabel}</span></p>
                 <h1 id="person-title" className="person-name">{p.n}</h1>
               </div>
             </div>
             <div>
               <p className="p-title">
                 {p.t}
-                {p.s !== "active" ? <> <span className="badge">{STATUS[p.s] || p.s}</span></> : null}
+                {showStatus ? <> <span className="badge">{status}</span></> : null}
               </p>
               <p className="p-where">
-                {p.d ? <>{p.d}<br /></> : null}
+                {department ? <>{department}<br /></> : null}
                 <strong>{p.u}</strong> · {placeOf(p)}
               </p>
               {isHttps(p.p) || /^http:\/\//.test(p.p) ? (
@@ -168,14 +189,32 @@ export default async function PersonPage({ params }: Props) {
 
             <section className="p-section">
               <h2>Connection to Pakistan</h2>
-              <p className="p-connection">{p.k || LINKS[p.l]}</p>
+              {connection ? <p className="p-connection">{connection}</p> : null}
+              {studied.length ? (
+                <>
+                  <p className="p-lead">Studied at</p>
+                  <ul className="ties">
+                    {studied.map((s) => (
+                      <li key={s}><a className="tie" href={schoolLink(s)} title={`See everyone who studied at ${s}`}>{s}</a></li>
+                    ))}
+                  </ul>
+                  <p className="p-hint">Open one to see everyone else here who studied there.</p>
+                </>
+              ) : worked.length ? (
+                <>
+                  <p className="p-lead">Worked at</p>
+                  <ul className="ties">
+                    {worked.map((s) => <li key={s}><span className="tie plain">{s}</span></li>)}
+                  </ul>
+                </>
+              ) : null}
               {p.q ? (
                 <blockquote className="p-quote">
                   {p.q}
                   <cite>From <a href={sourceUrl} target="_blank" rel="noopener">the public source</a></cite>
                 </blockquote>
-              ) : p.e ? (
-                <p className="p-source"><a href={p.e} target="_blank" rel="noopener">See the public source</a></p>
+              ) : source ? (
+                <p className="p-source"><a href={source} target="_blank" rel="noopener">See the public source</a></p>
               ) : null}
             </section>
 
@@ -183,8 +222,9 @@ export default async function PersonPage({ params }: Props) {
               <section className="p-section">
                 <h2>PhD students</h2>
                 <p>
-                  Their <a href={p.svUrl || p.p} target="_blank" rel="noopener">university profile</a> says “{p.sv}”
-                  {checkedOn(p.checked.supervision)}. Ask whether funding is available.
+                  Their <a href={p.svUrl || p.p} target="_blank" rel="noopener">{p.svUrl && p.svUrl !== p.p ? "university research profile" : "university profile"}</a>{" "}
+                  says “{p.sv}”{checkedOn(p.checked.supervision)}. That usually means they are open to supervising; ask whether
+                  funding is available.
                 </p>
               </section>
             ) : null}
@@ -193,10 +233,25 @@ export default async function PersonPage({ params }: Props) {
               <section className="p-section"><h2>Research funding</h2><Grants p={p} /></section>
             ) : null}
 
-            <p className="p-fix">
-              {p.m ? "Their faculty profile lists an email address. " : ""}
-              Something out of date, or is this you? <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`}>Ask for a change or removal</a>.
-            </p>
+            <section className="p-section">
+              <h2>Before you write</h2>
+              <ul className="p-notes">
+                <li>
+                  {p.m ? "Their faculty profile lists an email address." : "Use the contact details on their faculty profile."} We
+                  don’t copy emails here.
+                </li>
+                {p.ro === "researcher" ? (
+                  <li>As a researcher, they are often a friendly first contact, though they usually can’t admit students on their own.</li>
+                ) : null}
+                {p.s !== "active" ? (
+                  <li>As {status.toLowerCase()} faculty, they are less likely to take new students.</li>
+                ) : null}
+                <li>Titles change, so confirm the details on their faculty profile.</li>
+              </ul>
+              <p className="p-fix">
+                Something out of date, or is this you? <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`}>Ask for a change or removal</a>.
+              </p>
+            </section>
 
             {p.sim.length ? (
               <section className="p-section">
@@ -205,7 +260,7 @@ export default async function PersonPage({ params }: Props) {
                   {p.sim.map((x) => (
                     <a key={x.id} href={`/people/${encodeURIComponent(x.id)}`} style={{ "--fc": fieldColor(x.c) } as CSSProperties}>
                       <span className="avatar" aria-hidden="true">{initials(x.n)}</span>
-                      <span><strong>{x.n}</strong><span>{x.u}</span></span>
+                      <span><strong>{x.n}</strong><span>{x.u}{x.a?.[0] ? " · " + shortSchool(x.a[0]) : ""}</span></span>
                     </a>
                   ))}
                 </div>
