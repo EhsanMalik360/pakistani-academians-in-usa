@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Script from "next/script";
 
 import {
-  FIELD_SHORT, FUNDERS, LINKS, ROLES, STATUS, checkedOn, fieldColor, getPerson, initials, isHttps, monthYear,
+  FIELD_SHORT, FUNDERS, LINKS, RESEARCH_SITES, ROLES, STATUS, checkedOn, fieldColor, getPerson, initials, isHttps, monthYear,
   placeOf, shortSchool, summary, type Person,
 } from "@/lib/person";
 import { SITE_URL, moduleMap, stamped } from "@/lib/site";
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** What search engines read about the person (schema.org), from the same public facts the page shows. */
 function structured(p: Person): string {
-  const data = {
+  const base = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: p.n,
@@ -58,8 +58,9 @@ function structured(p: Person): string {
     worksFor: { "@type": "CollegeOrUniversity", name: p.u },
     ...(p.a?.length ? { alumniOf: p.a.map((name) => ({ "@type": "CollegeOrUniversity", name })) } : {}),
     ...(p.r ? { knowsAbout: p.r } : {}),
-    ...(isHttps(p.p) ? { sameAs: [p.p] } : {}),
   };
+  const same = [p.p, ...RESEARCH_SITES.map(([site]) => p.rp?.[site])].filter((u): u is string => isHttps(u));
+  const data = same.length ? { ...base, sameAs: same } : base;
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
@@ -107,6 +108,9 @@ export default async function PersonPage({ params }: Props) {
   const department = p.d && !has(p.t, p.d) && !has(listed, p.d) ? p.d : "";
   const status = STATUS[p.s] || p.s;
   const showStatus = p.s !== "active" && !has(p.t, status.slice(0, 6));
+  const hasProfile = isHttps(p.p) || /^http:\/\//.test(p.p);
+  // Only the research profiles we found, as plain buttons beside the faculty profile: none stands out as missing.
+  const research = RESEARCH_SITES.filter(([site]) => isHttps(p.rp?.[site])).map(([site, label]) => [site, label, p.rp![site]!] as const);
   const studied = p.a || [];
   const worked = studied.length ? [] : p.w || [];
   // The connection line is usually just "Studied at …" or "Worked at …": the institutions below say that already.
@@ -176,9 +180,16 @@ export default async function PersonPage({ params }: Props) {
                 {department ? <>{department}<br /></> : null}
                 <strong>{p.u}</strong> · {placeOf(p)}
               </p>
-              {isHttps(p.p) || /^http:\/\//.test(p.p) ? (
+              {hasProfile || research.length ? (
                 <div className="p-actions">
-                  <a className="btn primary" href={p.p} target="_blank" rel="noopener">Open faculty profile <External /></a>
+                  {hasProfile ? (
+                    <a className="btn primary" href={p.p} target="_blank" rel="noopener">Open faculty profile <External /></a>
+                  ) : null}
+                  {research.map(([site, label, url]) => (
+                    <a key={site} className="btn" href={url} target="_blank" rel="noopener" title={`Their ${label} profile`}>
+                      {label} <External />
+                    </a>
+                  ))}
                 </div>
               ) : null}
             </div>

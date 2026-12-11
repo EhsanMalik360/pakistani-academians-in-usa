@@ -1,3 +1,4 @@
+import json
 import threading
 
 from app import db
@@ -263,3 +264,27 @@ def test_cards_and_profiles_load_on_demand(client, editor):
     client.patch(f"/api/admin/people/{pid}", headers=editor, json={"research": "Quantum xylophonology"})
     assert client.get("/api/site/search", params={"q": "xylophonology"}).json()["ids"] == [pid]
     assert client.get("/api/site/cards", params={"id": pid}).json()[pid]["r"] == "Quantum xylophonology"
+
+
+def test_research_profiles_show_only_those_found(client, tmp_path):
+    from app.importer import import_research_links
+
+    pid, other = "atif-mian-princeton-university", "adeel-razi-monash-university"
+    assert client.get(f"/api/site/person/{pid}.json").json()["rp"] == {}
+    f = tmp_path / "research_links.json"
+    f.write_text(json.dumps({"checked": "2026-12-11", "people": {
+        pid: {"scholar": "https://scholar.google.com/citations?user=AbCdEfGhIjKl"},
+        other: {"researchgate": "https://www.researchgate.net/profile/Adeel-Razi",
+                "academia": "javascript:alert(1)"},
+        "no-such-person": {"scholar": "https://scholar.google.com/citations?user=ZzZzZzZzZzZz"}},
+        "sources": {pid: {"scholar": "orcid"}}}))
+    with db.write_session() as s:
+        result = import_research_links(s, f)
+        s.commit()
+    assert result["profiles"] == {"scholar": 1, "researchgate": 1} and result["skipped_bad_address"] == 1
+    assert result["skipped_not_in_database"] == ["no-such-person"]
+    # The profile page sees the change straight away, with only the sites found.
+    assert client.get(f"/api/site/person/{pid}.json").json()["rp"] == {
+        "scholar": "https://scholar.google.com/citations?user=AbCdEfGhIjKl"}
+    assert client.get(f"/api/site/person/{other}.json").json()["rp"] == {
+        "researchgate": "https://www.researchgate.net/profile/Adeel-Razi"}

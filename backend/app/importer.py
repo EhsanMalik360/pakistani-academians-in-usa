@@ -11,9 +11,9 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from . import search
-from .constants import FIELDS, LINK_TYPES, ROLES, STATUSES
-from .models import (Grant, Institution, PakistanInstitution, Person, PersonPakistanLink, Publication, SiteMeta,
-                     SlugAlias)
+from .constants import FIELDS, LINK_TYPES, RESEARCH_SITES, ROLES, STATUSES
+from .models import (Grant, Institution, PakistanInstitution, Person, PersonPakistanLink, Publication,
+                     ResearchProfile, SiteMeta, SlugAlias)
 from .text import short_school, slugify, sort_name
 
 
@@ -44,8 +44,8 @@ def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
         if not replace:
             raise SystemExit("The database already has people in it. Pass --replace to wipe them and import again "
                              "(edits made since the last import would be lost).")
-        for model in (SlugAlias, Grant, Publication, PersonPakistanLink, Person, Institution, PakistanInstitution,
-                      SiteMeta):
+        for model in (SlugAlias, ResearchProfile, Grant, Publication, PersonPakistanLink, Person, Institution,
+                      PakistanInstitution, SiteMeta):
             db.execute(delete(model))
         db.flush()
 
@@ -147,3 +147,38 @@ def import_legacy(db: Session, source: Path, replace: bool = False) -> dict:
             "with_grants": sum(1 for s in by_slug if grant_people.get(s)),
             "accepting_students": sum(1 for s in by_slug if sup_people.get(s)),
             "aliases": aliases, "indexed": indexed}
+
+
+def valid_profile(site: str, url: str) -> bool:
+    start = RESEARCH_SITES.get(site)
+    if not start or not isinstance(url, str) or len(url) > 300 or any(c.isspace() for c in url):
+        return False
+    if site == "academia":
+        return url.startswith("https://") and start in url and url.index(start) < 40
+    return url.startswith(start) and len(url) > len(start)
+
+
+def import_research_links(db: Session, path: Path) -> dict:
+    """Replace everyone's research profiles with those in research_links.json (scripts/build_research_links.py).
+    People the file doesn't know keep none; addresses that aren't one of the three sites are skipped."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    sources = data.get("sources") or {}
+    ids = dict(db.execute(select(Person.slug, Person.id)).all())
+    db.execute(delete(ResearchProfile))
+    added, unknown, bad = Counter(), [], 0
+    for slug, sites in (data.get("people") or {}).items():
+        pid = ids.get(slug)
+        if pid is None:
+            unknown.append(slug)
+            continue
+        for site, url in sites.items():
+            if not valid_profile(site, url):
+                bad += 1
+                continue
+            db.add(ResearchProfile(person_id=pid, site=site, url=url,
+                                   source=str((sources.get(slug) or {}).get(site) or "")[:20]))
+            added[site] += 1
+    db.merge(SiteMeta(key="research_links_checked", value=data.get("checked")))
+    db.flush()
+    return {"people": len({s for s in data.get("people") or {} if s in ids}), "profiles": dict(added),
+            "skipped_not_in_database": unknown, "skipped_bad_address": bad}

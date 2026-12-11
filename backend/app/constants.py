@@ -19,6 +19,13 @@ ROLES = ["professor", "lecturer", "researcher"]
 # How we know the person has a Pakistan connection.
 LINK_TYPES = ["born", "origin", "educated", "multiple", "worked"]
 
+# Research profiles we link to, and the address each must start with.
+RESEARCH_SITES = {
+    "scholar": "https://scholar.google.com/citations?user=",
+    "researchgate": "https://www.researchgate.net/profile/",
+    "academia": ".academia.edu/",
+}
+
 COUNTRIES = {
     "US": "United States",
     "GB": "United Kingdom",

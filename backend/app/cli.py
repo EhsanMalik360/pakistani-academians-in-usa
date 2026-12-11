@@ -3,6 +3,7 @@
     python -m app.cli import-legacy            # load the static site's data files (once)
     python -m app.cli create-user --email you@example.org --role admin
     python -m app.cli reindex                  # rebuild the search index
+    python -m app.cli import-research-links    # load research_links.json (Scholar, ResearchGate, Academia.edu)
 
 The database is HUMWATAN_DATABASE_URL (from the environment or backend/.env). Supabase backs it up daily.
 """
@@ -17,7 +18,7 @@ from sqlalchemy import select
 
 from . import config, db, search
 from .constants import USER_ROLES
-from .importer import import_legacy
+from .importer import import_legacy, import_research_links
 from .models import User
 from .security import hash_password
 
@@ -36,6 +37,9 @@ def main(argv=None):
     p.add_argument("--role", choices=USER_ROLES, default="editor")
 
     sub.add_parser("reindex", help="Rebuild the full-text search index")
+
+    p = sub.add_parser("import-research-links", help="Replace research profiles with those in research_links.json")
+    p.add_argument("--file", type=Path, default=config.REPO_DIR / "research_links.json")
 
     args = parser.parse_args(argv)
     db.configure(config.DATABASE_URL, config.DATABASE_SCHEMA)
@@ -65,6 +69,12 @@ def main(argv=None):
             n = search.rebuild(s)
             s.commit()
         print(f"Indexed {n} people")
+
+    elif args.command == "import-research-links":
+        with db.write_session() as s:
+            result = import_research_links(s, args.file)
+            s.commit()
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

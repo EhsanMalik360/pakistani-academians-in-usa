@@ -243,7 +243,7 @@ def build(db: Session) -> Corpus:
     checked = {k: meta_values.get(f"{k}_checked") or "" for k in ("publications", "supervision", "grants")}
     people = db.scalars(select(Person).where(Person.published.is_(True))
                         .options(selectinload(Person.pakistan_links), selectinload(Person.publications),
-                                 selectinload(Person.grants))
+                                 selectinload(Person.grants), selectinload(Person.research_profiles))
                         .order_by(Person.sort_name, Person.id)).unique().all()
     rows, entries, updated = {}, [], {}
     for p in people:
@@ -253,6 +253,7 @@ def build(db: Session) -> Corpus:
                      if p.publications or p.openalex_id else None)
         row["sv"], row["svUrl"] = p.supervision or "", p.supervision_url or ""
         row["gr"] = [{"s": g.source, "t": g.title, "e": g.ends_on, "u": g.url} for g in p.grants]
+        row["rp"] = {r.site: r.url for r in p.research_profiles}
         rows[row["id"]] = row
         updated[row["id"]] = p.updated_at.date().isoformat() if p.updated_at else ""
         entries.append(_entry(row, regions, [w.title for w in p.publications]))

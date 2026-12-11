@@ -7,6 +7,13 @@ export const API = (process.env.HUMWATAN_API_URL || "http://127.0.0.1:8010").rep
 export const REFRESH_SECONDS = 600;
 
 export type Grant = { s: string; t: string; e: string; u: string };
+export type ResearchSite = "scholar" | "researchgate" | "academia";
+/** The research profiles we link to, in the order they're shown. */
+export const RESEARCH_SITES: [ResearchSite, string][] = [
+  ["scholar", "Google Scholar"],
+  ["researchgate", "ResearchGate"],
+  ["academia", "Academia.edu"],
+];
 export type Similar = { id: string; n: string; u: string; c: string; a: string[] };
 
 export type Person = {
@@ -33,6 +40,7 @@ export type Person = {
   sv: string;
   svUrl: string;
   gr: Grant[];
+  rp?: Partial<Record<ResearchSite, string>>; // research profiles found (only those)
   sim: Similar[];
   checked: { supervision?: string; grants?: string };
   updated: string;

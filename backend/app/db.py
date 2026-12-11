@@ -69,8 +69,9 @@ def configure(url: str, schema_name: str = "humwatan") -> Engine:
 def _bump_data_version(session, _ctx, _instances):
     """Count every change to what the public site shows, once per transaction, in the same transaction."""
     from .models import (Grant, Institution, PakistanInstitution, Person, PersonPakistanLink, Publication,
-                         SiteMeta, SlugAlias)
-    public = (Person, Institution, PakistanInstitution, PersonPakistanLink, Publication, Grant, SlugAlias, SiteMeta)
+                         ResearchProfile, SiteMeta, SlugAlias)
+    public = (Person, Institution, PakistanInstitution, PersonPakistanLink, Publication, Grant, ResearchProfile,
+              SlugAlias, SiteMeta)
     if session.info.get("data_bumped"):
         return
     if any(isinstance(o, public) for group in (session.new, session.dirty, session.deleted) for o in group):

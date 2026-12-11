@@ -231,7 +231,8 @@ def cards(id: list[str] = Query([], max_length=100), db: Session = Depends(get_d
 @router.get("/person/{name}")
 def person(name: str, db: Session = Depends(get_db)):
     """One person in full, for their profile page: as data.js writes them, with their PhD note (sv, svUrl), grants
-    (gr), up to four similar people (sim, in brief) and when each of those was checked."""
+    (gr), research profiles by site (rp: scholar, researchgate, academia; only those found), up to four similar
+    people (sim, in brief) and when each of those was checked."""
     slug = name.removesuffix(".json")
     c = site_search.corpus(db)
     row = c.rows.get(slug)

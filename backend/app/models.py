@@ -91,6 +91,8 @@ class Person(Base):
     publications: Mapped[list["Publication"]] = relationship(
         cascade="all, delete-orphan", order_by="Publication.position")
     grants: Mapped[list["Grant"]] = relationship(cascade="all, delete-orphan", order_by="Grant.position")
+    research_profiles: Mapped[list["ResearchProfile"]] = relationship(
+        cascade="all, delete-orphan", order_by="ResearchProfile.site")
 
 
 class Publication(Base):
@@ -117,6 +119,19 @@ class Grant(Base):
     ends_on: Mapped[str] = mapped_column(String(10), default="")
     url: Mapped[str] = mapped_column(Text, default="")
     position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ResearchProfile(Base):
+    """Their profile on Google Scholar, ResearchGate or Academia.edu, from a source that's theirs (their faculty
+    page, their ORCID record, or Wikidata by ORCID iD): see scripts/build_research_links.py."""
+    __tablename__ = "research_profiles"
+    __table_args__ = (UniqueConstraint("person_id", "site"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("people.id", ondelete="CASCADE"), index=True)
+    site: Mapped[str] = mapped_column(String(20))   # one of constants.RESEARCH_SITES
+    url: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(20), default="")  # where we found it
 
 
 class SlugAlias(Base):
