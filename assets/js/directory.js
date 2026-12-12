@@ -6,8 +6,17 @@ import {
   loadCards, searching, startSearch, profileUrl, REMOTE,
 } from "./store.js";
 
-const BATCH = window.matchMedia("(max-width: 600px)").matches ? 10 : 18;
-const AUTO_LIMIT = BATCH;
+const PHONE = window.matchMedia("(max-width: 600px)").matches;
+const BATCH = PHONE ? 10 : 18;
+
+/** Cards to add at a time: about BATCH, rounded down to whole rows of the card grid, so no row is left half full
+ * (16 with four columns, 18 with three, 15 with five). */
+function batch() {
+  if (PHONE || state.view !== "cards") return BATCH;
+  const tracks = getComputedStyle($("#grid")).gridTemplateColumns;
+  const cols = tracks.includes("repeat") ? 0 : tracks.split(" ").filter(Boolean).length;
+  return cols > 1 ? Math.floor(BATCH / cols) * cols : BATCH;
+}
 
 let list = [];
 let shown = 0;
@@ -237,7 +246,7 @@ function more() {
     const ws = words();
     const back = returning;
     returning = null;
-    const next = list.slice(shown, shown + Math.max(BATCH, Math.min(back?.shown || 0, RETURN_MAX)));
+    const next = list.slice(shown, shown + Math.max(batch(), Math.min(back?.shown || 0, RETURN_MAX)));
     shown += next.length;
     await loadCards(next);
     if (run !== rendering) return;
@@ -250,8 +259,8 @@ function more() {
 function updateMore() {
   const btn = $("#load-more");
   const left = list.length - shown;
-  btn.hidden = left <= 0 || shown < AUTO_LIMIT;
-  btn.textContent = `Show ${Math.min(BATCH, left)} more · ${fmt(left)} to go`;
+  btn.hidden = left <= 0 || shown < batch();
+  btn.textContent = `Show ${Math.min(batch(), left)} more · ${fmt(left)} to go`;
 }
 
 function renderAll() {
@@ -307,7 +316,7 @@ function bindEvents() {
   $("#load-more").addEventListener("click", more);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && shown < list.length && shown < AUTO_LIMIT) more();
+      if (entries[0].isIntersecting && shown < list.length && shown < batch()) more();
     }, { rootMargin: "600px 0px" }).observe($("#sentinel"));
   }
 
