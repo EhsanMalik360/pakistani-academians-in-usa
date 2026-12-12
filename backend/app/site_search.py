@@ -7,7 +7,9 @@ word, so results stay the same:
   find "Hasnain"); words of three letters or fewer must match a whole word, so "AI", "ML" and "UET" mean themselves;
 - a word that matches nobody is swapped for the closest word in the directory ("cardiolgy" becomes "cardiology");
 - students' names for Pakistani universities ("AKU", "KEMU") find their alumni, and paper titles are searched too;
-- a match in the name counts most, then research, then the university and the Pakistani universities attended.
+- a match in the name counts most, then the job title or department, then research, then the university and the
+  Pakistani universities attended, and paper titles; all the words together as a phrase count extra;
+- among equal matches, people still in post with the most to read about them come first, then by surname.
 
 Everything is built once per change to the data (data_version) and kept in memory.
 """
@@ -98,13 +100,22 @@ def school_aliases(schools: list[str]) -> str:
 
 
 def last_name(name: str) -> str:
-    parts = re.sub(r"\(.*?\)", "", name).strip().split()
+    """The surname to sort by: the last word of the name, leaving out anything in brackets and degrees after a comma
+    ("Aamir Cheema, MD" is under C)."""
+    parts = re.sub(r"\(.*?\)", "", name).split(",")[0].strip().split()
     return parts[-1].lower() if parts else ""
 
 
 @lru_cache(maxsize=4096)
 def term_rx(w: str) -> re.Pattern:
     return re.compile(f"(?<!{_ALNUM})" + re.escape(w) + (f"(?!{_ALNUM})" if len(w) <= 3 else ""))
+
+
+def phrase_rx(words: list[str]) -> re.Pattern | None:
+    """All the words typed, one after another, for a search of more than one word."""
+    if len(words) < 2:
+        return None
+    return re.compile(f"(?<!{_ALNUM})" + r"\W+".join(re.escape(w) for w in words))
 
 
 def edit_distance(a: str, b: str, most: int) -> int:
@@ -131,9 +142,13 @@ def edit_distance(a: str, b: str, most: int) -> int:
 class Entry:
     id: str
     name: str        # lower case
-    research: str    # research area and field as listed, lower case
+    research: str    # research area, lower case
+    listed: str      # the field as their university lists it, lower case
+    job: str         # job title and department, lower case
     university: str  # lower case
     schools: str     # Pakistani institutions attended and their other names, lower case
+    papers: list[str]  # paper titles, lower case
+    rich: int        # how much there is to read about them: breaks ties between equal matches
     last: str
     hay: str         # everything searchable, lower case
 
@@ -153,23 +168,33 @@ class Corpus:
         rxs = [term_rx(w) for w in used]
         hits = [e for e in self.entries if all(rx.search(e.hay) for rx in rxs)]
         if used:
-            scores = {e.id: self.score(e, rxs) for e in hits}
-            hits.sort(key=lambda e: (-scores[e.id], e.last))  # stable: same score and surname keep the list's order
+            phrase = phrase_rx(used)
+            scores = {e.id: self.score(e, rxs, phrase) for e in hits}
+            # Stable: the same score, detail and surname keep the list's order.
+            hits.sort(key=lambda e: (-scores[e.id], -e.rich, e.last))
         return {"q": q, "words": used, "corrected": [[a, b] for a, b in zip(typed, used) if a != b],
                 "ids": [e.id for e in hits]}
 
     @staticmethod
-    def score(e: Entry, rxs: list[re.Pattern]) -> int:
+    def score(e: Entry, rxs: list[re.Pattern], phrase: re.Pattern | None = None) -> int:
         s = 0
         for rx in rxs:
             if rx.search(e.name):
                 s += 12
-            if rx.search(e.research):
-                s += 5
+            if rx.search(e.job):  # "Professor of Cardiology", "Department of Economics"
+                s += 7
+            m = rx.search(e.research)
+            if m:
+                s += 6 + (m.start() < 60)  # named first: their main subject
+            elif rx.search(e.listed):
+                s += 4
             if rx.search(e.university):
                 s += 3
             if rx.search(e.schools):
                 s += 3
+            s += min(sum(1 for t in e.papers if rx.search(t)), 3)
+        if phrase and any(phrase.search(x) for x in (e.name, e.job, e.research, e.listed, e.university, e.schools)):
+            s += 6  # "machine learning" together, not "learning" in one place and "machine" in another
         return s
 
     def similar(self, pid: str) -> list[str]:
@@ -229,10 +254,12 @@ def _entry(row: dict, regions: dict[str, str], papers: list[str]) -> Entry:
     hay = " ".join(p or "" for p in parts).lower()
     if papers:
         hay += " " + " ".join(papers).lower()
-    return Entry(id=row["id"], name=(row.get("n") or "").lower(),
-                 research=f"{row.get('r') or ''} {row.get('f') or ''}".lower(),
+    rich = ((row.get("s") == "active") * 2 + bool(row.get("r")) + bool(papers) + bool(row.get("t"))
+            + bool(row.get("sv")) + bool(row.get("gr")))
+    return Entry(id=row["id"], name=(row.get("n") or "").lower(), research=(row.get("r") or "").lower(),
+                 listed=(row.get("f") or "").lower(), job=f"{row.get('t') or ''} {row.get('d') or ''}".lower(),
                  university=(row.get("u") or "").lower(), schools=(" ".join(a) + " " + aliases).lower(),
-                 last=last_name(row.get("n") or ""), hay=hay)
+                 papers=[t.lower() for t in papers], rich=rich, last=last_name(row.get("n") or ""), hay=hay)
 
 
 def build(db: Session) -> Corpus:

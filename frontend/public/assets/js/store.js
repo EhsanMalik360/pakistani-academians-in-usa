@@ -142,7 +142,9 @@ const SCHOOL_ALIASES = [
 ];
 const schoolAliases = (a) => a.flatMap((s) => SCHOOL_ALIASES.filter(([rx]) => rx.test(s)).map(([, x]) => x)).join(" ");
 
-const lastName = (n) => n.replace(/\(.*?\)/g, "").trim().split(/\s+/).pop().toLowerCase();
+// The surname to sort by: the last word of the name, leaving out anything in brackets and degrees after a comma
+// ("Aamir Cheema, MD" is under C).
+const lastName = (n) => n.replace(/\(.*?\)/g, "").split(",")[0].trim().split(/\s+/).pop().toLowerCase();
 
 export const people = (window.PROFESSORS || []).map((p, i) => {
   const hidden = Boolean(p.hd); // they chose to show only their name and faculty profile link
@@ -437,20 +439,37 @@ function matches(p, skip, ws) {
   return true;
 }
 
+/* How well someone matches the search words: the same as the server's search (backend/app/site_search.py), for
+   the copy of the site that runs without it. A match in the name counts most, then the job title or department,
+   then research, then the university and the Pakistani universities attended, and paper titles; all the words
+   together as a phrase count extra. */
 function score(p, ws) {
   let s = 0;
-  const name = p.n.toLowerCase();
-  const research = (p.r + " " + p.f).toLowerCase();
-  const schools = (p.a.join(" ") + " " + schoolAliases(p.a)).toLowerCase();
+  const lower = (x) => (x || "").toLowerCase();
+  const name = lower(p.n), job = lower(`${p.t || ""} ${p.d || ""}`), research = lower(p.r), listed = lower(p.f);
+  const uni = lower(p.u), schools = lower(p.a.join(" ") + " " + schoolAliases(p.a));
+  const papers = (p.pb?.w || []).map((w) => lower(w.t));
   for (const w of ws) {
     const rx = termRx(w);
     if (rx.test(name)) s += 12;
-    if (rx.test(research)) s += 5;
-    if (rx.test(p.u.toLowerCase())) s += 3;
+    if (rx.test(job)) s += 7; // "Professor of Cardiology", "Department of Economics"
+    const at = research.search(rx);
+    if (at >= 0) s += 6 + (at < 60 ? 1 : 0); // named first: their main subject
+    else if (rx.test(listed)) s += 4;
+    if (rx.test(uni)) s += 3;
     if (rx.test(schools)) s += 3;
+    s += Math.min(papers.filter((t) => rx.test(t)).length, 3);
+  }
+  if (ws.length > 1) {
+    const phrase = new RegExp("(?<![\\p{L}\\p{N}])" + ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\p{L}\\p{N}]+"), "u");
+    if ([name, job, research, listed, uni, schools].some((x) => phrase.test(x))) s += 6;
   }
   return s;
 }
+
+/** How much there is to read about someone: among equal matches, the fuller listing comes first. */
+const rich = (p) => (p.s === "active" ? 2 : 0) + (p.r ? 1 : 0) + (p.pb?.w?.length ? 1 : 0) + (p.t ? 1 : 0)
+  + (p.sv ? 1 : 0) + (p.gr.length ? 1 : 0);
 
 export function results() {
   const ws = words();
@@ -461,7 +480,7 @@ export function results() {
     list.sort((a, b) => h.rank.get(a.id) - h.rank.get(b.id));
   } else if (by === "relevance" && ws.length) {
     const scores = new Map(list.map((p) => [p, score(p, ws)]));
-    list.sort((a, b) => scores.get(b) - scores.get(a) || a.last.localeCompare(b.last));
+    list.sort((a, b) => scores.get(b) - scores.get(a) || rich(b) - rich(a) || a.last.localeCompare(b.last));
   } else if (by === "university") {
     list.sort((a, b) => nameOnly(a) - nameOnly(b) || a.u.localeCompare(b.u) || a.last.localeCompare(b.last));
   } else if (by === "country") {
