@@ -1,26 +1,10 @@
-import { $, $$, esc, store, reducedMotion } from "./utils.js";
+import { $, $$, esc, reducedMotion, initTheme } from "./utils.js";
 import { people, META, readUrl, syncLens, update, byId, openProfessor, REMOTE, profileUrl } from "./store.js";
 import { initSky, initLegend, initStats, initLens, initBridge, initMap, goToDirectory } from "./viz.js";
 import { initDirectory, currentList } from "./directory.js";
 import { initPanel } from "./panel.js";
 import { initForms, openForm } from "./forms.js";
 import { initEmbed } from "./embed.js";
-
-function initTheme() {
-  const btn = $("#theme-toggle");
-  const isDark = () => {
-    const t = document.documentElement.dataset.theme;
-    return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-  };
-  const label = () => btn.setAttribute("aria-label", isDark() ? "Switch to light theme" : "Switch to dark theme");
-  btn.addEventListener("click", () => {
-    const next = isDark() ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    store("humwatan.theme", next);
-    label();
-  });
-  label();
-}
 
 function initNav() {
   const nav = $("#nav");
@@ -31,7 +15,7 @@ function initNav() {
   window.addEventListener("scroll", scrolled, { passive: true });
   scrolled();
 
-  const links = $$(".nav-links a");
+  const links = $$('.nav-links a[href^="#"]'); // the page's own sections, not links to other pages
   const sections = links.map((a) => $(a.getAttribute("href"))).filter(Boolean);
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
@@ -74,10 +58,9 @@ function initHeroSearch() {
 function initFooter() {
   const btn = (type, text) => `<button type="button" class="link-btn" data-form="${type}">${esc(text)}</button>`;
   $("#correction-line").innerHTML =
-    "Listed here? " + btn("correct", "Ask for a change or removal") + " at any time.";
+    "Listed here? " + btn("correct", "Update your listing") + ".";
   $("#suggest-line").innerHTML =
-    "Know someone who should be here? " + btn("suggest", "Suggest a professor") +
-    ". Listed and want a change? " + btn("correct", "Request a correction or removal") + ".";
+    "Know someone who should be here? " + btn("suggest", "Suggest a professor") + ".";
   $("#updated").textContent = META.updated || window.DIRECTORY_UPDATED
     ? `Information last checked ${META.updated || window.DIRECTORY_UPDATED}. Titles change, so confirm details on the faculty profile.`
     : "";
@@ -108,9 +91,20 @@ function boot() {
   initHeroSearch();
   initFooter();
   if (openId && byId.has(openId)) openProfessor(openId, currentList());
-  // From a profile page's "Suggest a correction": open the form for that person.
+  // An old "/?fix=<id>" link: open "Update your listing" for that person.
   const fix = new URLSearchParams(location.search).get("fix");
   if (fix) openForm("correct", byId.has(fix) ? fix : null);
+  // A link straight to the directory (/?school=…#directory, from a profile or a universities page): the browser
+  // went there while the sections above it were still empty, so it's further down now: go there again (unless the
+  // visitor has started scrolling themselves).
+  else if (location.hash === "#directory" && !openId) {
+    let moved = false;
+    const mine = () => { moved = true; };
+    ["wheel", "touchstart", "keydown"].forEach((t) => window.addEventListener(t, mine, { once: true, passive: true }));
+    const go = () => { if (!moved) $("#directory").scrollIntoView({ block: "start" }); };
+    requestAnimationFrame(go);
+    document.fonts?.ready.then(go); // the headings' font can still change their height
+  }
 
   window.addEventListener("popstate", () => {
     readUrl();

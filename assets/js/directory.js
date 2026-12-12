@@ -41,7 +41,7 @@ export function card(p, i = 0, ws = words()) {
       <div><h3>${highlight(p.n, ws)}</h3><p class="ptitle">${esc(p.t)}</p>${p.sv ? `<p class="phd-pill" title="Their university profile says they are accepting PhD students">Accepting PhD students</p>` : ""}${p.gr.length ? `<p class="phd-pill grant-pill" title="Public grant records show they lead an active research grant">Active research grant</p>` : ""}</div>
     </div>
     <p class="where"><span>${highlight(p.u, ws)}</span><span class="st" title="${esc([regionName(p.st), countryName(p.co)].filter(Boolean).join(", "))}">${esc([regionShort(p.st), countryShort(p.co)].filter(Boolean).join(" · "))}</span></p>
-    <ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>
+    ${p.hd ? "" : `<ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>`}
     <div class="card-foot">
       <span class="ftag" title="${esc(p.c)}">${esc(FIELD_TAG[p.c] || p.c)}</span>
       <span class="card-links">${badge}${p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener" aria-label="Faculty profile (opens their university page)"><span class="link-word">Profile</span> ${ICONS.external}</a>` : ""}</span>
@@ -54,8 +54,9 @@ export function card(p, i = 0, ws = words()) {
 const FACET_DEFS = [
   { key: "countries", title: "Country", tag: "Country", limit: 6, label: countryName },
   { key: "fields", title: "Field", tag: "Field", limit: 9, label: (v) => FIELD_SHORT[v] || v, swatch: (v) => `var(--f${FIELDS.indexOf(v) % 9})` },
-  { key: "schools", title: "Studied in Pakistan at", tag: "Studied", limit: 7, searchable: "Find a university", label: shortSchool, full: (v) => v },
+  { key: "schools", title: "Studied in Pakistan at", tag: "Studied", limit: 7, searchable: "Find a Pakistani university", label: shortSchool, full: (v) => v },
   { key: "states", title: "State or region", tag: "Region", limit: 6, searchable: "Find a state or region", label: regionName, full: (v) => `${regionName(v)} (${countryName(people.find((p) => p.st === v)?.co)})` },
+  { key: "unis", title: "University", tag: "University", limit: 6, searchable: "Find where they teach", label: (v) => v, full: (v) => `${v} (${countryName(people.find((p) => p.u === v)?.co)})` },
   { key: "roles", title: "Role", tag: "Role", limit: 3, label: (v) => ROLES[v] || v, hint: (v) => ROLE_HINT[v] },
   { key: "links", title: "Connection to Pakistan", tag: "Connection", limit: 5, label: (v) => LINKS[v] || v },
 ];
@@ -84,6 +85,7 @@ function buildFilters() {
     fields: FIELDS.filter((f) => people.some((p) => p.c === f)),
     schools: totals("schools").map(([s]) => s),
     states: totals("states").map(([s]) => s),
+    unis: totals("unis").map(([s]) => s),
     links: Object.keys(LINKS),
   };
 
@@ -110,12 +112,13 @@ function renderFacet(d) {
   const selected = state[d.key];
   let values = ui.values;
   if (ui.query) values = values.filter((v) => (d.full ? d.full(v) : d.label(v)).toLowerCase().includes(ui.query) || v.toLowerCase().includes(ui.query));
-  if (d.key === "states" && lens()) {
-    // Only the regions of the country in focus.
+  if ((d.key === "states" || d.key === "unis") && lens()) {
+    // Only the regions and universities of the country in focus.
     const co = lens();
-    values = values.filter((v) => selected.has(v) || people.some((p) => p.st === v && p.co === co));
+    const key = d.key === "states" ? "st" : "u";
+    values = values.filter((v) => selected.has(v) || people.some((p) => p[key] === v && p.co === co));
   }
-  if (d.key === "schools" || d.key === "states") {
+  if (d.key === "schools" || d.key === "states" || d.key === "unis") {
     values = [...values].sort((a, b) => (selected.has(b) - selected.has(a)) || (counts.get(b) || 0) - (counts.get(a) || 0));
   }
   const limit = ui.expanded || ui.query ? 60 : d.limit;

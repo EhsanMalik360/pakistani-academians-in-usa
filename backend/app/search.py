@@ -51,6 +51,9 @@ _UPSERT = text("""
 
 
 def _row(person: Person) -> dict:
+    if person.details_hidden:  # found only by what still shows: name, university and field
+        return {"id": person.id, "name": _plain(person.name), "institution": _plain(person.institution.name),
+                "pakistan": "", "body": "", "field": _plain(person.field)}
     return {"id": person.id, "name": _plain(person.name), "institution": _plain(person.institution.name),
             "pakistan": _plain(person.connection, *(l.institution.name for l in person.pakistan_links)),
             "body": _plain(person.department, person.research, person.title),

@@ -236,6 +236,8 @@ def _entry(row: dict, regions: dict[str, str], papers: list[str]) -> Entry:
 def build(db: Session) -> Corpus:
     from .routers.site import _compact  # the row format data.js has always used
 
+    # Read before the data: a change made while this builds then shows as newer, and the next request builds again.
+    version = data_version(db)
     regions = dict(STATE_NAMES)
     meta = db.scalar(select(SiteMeta).where(SiteMeta.key == "regions"))
     regions.update((meta.value if meta else None) or {})
@@ -248,15 +250,16 @@ def build(db: Session) -> Corpus:
     rows, entries, updated = {}, [], {}
     for p in people:
         row = _compact(p)
+        shown = not p.details_hidden  # hidden: name, university, field and profile link only
         row["pb"] = ({"a": p.openalex_id, "n": p.works_count,
                       "w": [{"t": w.title, "y": w.year, "v": w.venue, "u": w.url} for w in p.publications]}
-                     if p.publications or p.openalex_id else None)
-        row["sv"], row["svUrl"] = p.supervision or "", p.supervision_url or ""
-        row["gr"] = [{"s": g.source, "t": g.title, "e": g.ends_on, "u": g.url} for g in p.grants]
-        row["rp"] = {r.site: r.url for r in p.research_profiles}
+                     if shown and (p.publications or p.openalex_id) else None)
+        row["sv"], row["svUrl"] = (p.supervision or "", p.supervision_url or "") if shown else ("", "")
+        row["gr"] = [{"s": g.source, "t": g.title, "e": g.ends_on, "u": g.url} for g in p.grants] if shown else []
+        row["rp"] = {r.site: r.url for r in p.research_profiles} if shown else {}
         rows[row["id"]] = row
         updated[row["id"]] = p.updated_at.date().isoformat() if p.updated_at else ""
-        entries.append(_entry(row, regions, [w.title for w in p.publications]))
+        entries.append(_entry(row, regions, [w.title for w in p.publications] if shown else []))
     # The page's list order: surname, then full name.
     entries.sort(key=lambda e: (e.last, e.name))
     vocab: dict[str, int] = {}
@@ -264,7 +267,7 @@ def build(db: Session) -> Corpus:
         for t in _TOKEN.findall(e.hay):
             if len(t) >= 4:
                 vocab[t] = vocab.get(t, 0) + 1
-    return Corpus(version=data_version(db), entries=entries, rows=rows, vocab=vocab, checked=checked,
+    return Corpus(version=version, entries=entries, rows=rows, vocab=vocab, checked=checked,
                   updated=updated)
 
 

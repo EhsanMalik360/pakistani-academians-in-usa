@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HumWatan: design tokens
+   Hum Watan: design tokens
    ========================================================================== */
 :root {
   --paper: #F4F0E6;
@@ -810,7 +810,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
    ========================================================================== */
 .footer { background: var(--night); color: var(--night-muted); padding: 2.5rem 0 2.75rem; }
 .footer .brand { color: var(--night-ink); margin-bottom: 0.75rem; }
-.footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; }
 .footer h2 { color: var(--night-ink); font-size: 1.1rem; font-weight: 500; margin-bottom: 0.6rem; }
 .footer p { max-width: 30rem; margin-bottom: 0.5rem; font-size: 0.93rem; }
 .footer a { color: var(--g0); }
@@ -922,8 +922,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .ff-hint { color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .ff-err { color: var(--danger); font-size: 0.8rem; min-height: 0; }
 .ff-err:empty { display: none; }
-.ff-check input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; }
-.ff-check { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; cursor: pointer; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid transparent; }
+.ff-check input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0.15rem 0 0; flex: none; }
+.ff input[readonly] { color: var(--muted); cursor: default; }
+.ff-check { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; cursor: pointer; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid transparent; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rform-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-top: 1.25rem; flex-wrap: wrap; }
 .form-status { color: var(--ink-2); font-size: 0.88rem; margin-top: 1rem; }
@@ -972,6 +973,51 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
   display: flex; align-items: center; gap: 0.5rem; opacity: 0; visibility: hidden;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+
+/* Universities pages (/universities/pakistan and /universities/abroad) */
+.unis-page { padding: calc(var(--nav-h) + clamp(1.5rem, 4vw, 2.75rem)) 0 clamp(3rem, 6vw, 5rem); }
+.unis-head { max-width: 46rem; margin-bottom: 1.25rem; }
+.unis-head h1 { font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.06; font-weight: 500; letter-spacing: -0.025em; margin: 0.75rem 0; }
+.unis-lede { color: var(--ink-2); font-size: 1.02rem; max-width: 40rem; }
+.unis-switch { margin-top: 1.4rem; }
+.seg a {
+  border-radius: 999px; padding: 0.4rem 0.9rem; color: var(--muted); font-size: 0.9rem; text-decoration: none;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.seg a:hover { color: var(--ink); text-decoration: none; }
+.seg a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+.unis-tools { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.unis-find { width: min(24rem, 100%); margin: 0; }
+.unis-count { color: var(--muted); font-size: 0.9rem; }
+.unis-count b { color: var(--ink); font-weight: 600; }
+.unis-jump { display: flex; flex-wrap: wrap; gap: 0.4rem; padding-top: 1rem; }
+.unis-jump a {
+  border: 1px solid var(--rule-2); background: var(--surface); border-radius: 999px; padding: 0.3rem 0.8rem;
+  font-size: 0.88rem; color: var(--ink); text-decoration: none;
+}
+.unis-jump a:hover { border-color: var(--accent); text-decoration: none; }
+.unis-jump a span { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-left: 0.2rem; }
+.unis-group { padding-top: 1.75rem; scroll-margin-top: calc(var(--nav-h) + 0.75rem); }
+.unis-group h2 {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin-bottom: 0.4rem;
+  font-size: clamp(1.4rem, 2.6vw, 1.8rem); font-weight: 500; letter-spacing: -0.02em;
+}
+.unis-group h2 span { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+.unis-page > .wrap > .unis-list { margin-top: 0.75rem; }
+.unis-block + .unis-block { margin-top: 0.9rem; }
+.unis-letter { font-family: var(--mono); font-size: 0.8rem; font-weight: 500; color: var(--accent); letter-spacing: 0.08em; padding: 0.6rem 0 0.1rem; }
+.unis-list { list-style: none; margin: 0; padding: 0; columns: 18rem; column-gap: 2.5rem; }
+.unis-list li { break-inside: avoid; }
+.unis-list a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none;
+}
+.unis-list a:hover { text-decoration: none; }
+.unis-list a:hover .u-name { color: var(--accent); }
+.u-name { min-width: 0; transition: color 0.15s; }
+.u-place { color: var(--muted); font-size: 0.84rem; margin-left: 0.45rem; }
+.u-n { flex: none; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.unis-none { padding: 2rem 0; color: var(--muted); }
 
 /* ==========================================================================
    Responsive

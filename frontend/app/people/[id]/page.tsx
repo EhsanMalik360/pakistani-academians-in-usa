@@ -7,7 +7,8 @@ import {
   FIELD_SHORT, FUNDERS, LINKS, RESEARCH_SITES, ROLES, STATUS, checkedOn, fieldColor, getPerson, initials, isHttps, monthYear,
   placeOf, shortSchool, summary, type Person,
 } from "@/lib/person";
-import { SITE_URL, moduleMap, stamped } from "@/lib/site";
+import { Footer, Header, ICON, PageHead } from "@/lib/chrome";
+import { FORM_TO, SITE_URL, moduleMap, stamped } from "@/lib/site";
 
 // Each profile is built when first asked for, then kept and refreshed in the background every few minutes.
 export const revalidate = 600;
@@ -17,9 +18,6 @@ export async function generateStaticParams() {
 
 type Props = { params: Promise<{ id: string }> };
 
-const ICON =
-  "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>";
-const CSS = stamped("/assets/css/main.css");
 const SCRIPT = stamped("/assets/js/person.js");
 const MODULES = moduleMap();
 
@@ -35,14 +33,14 @@ async function load(params: Props["params"]): Promise<Person> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
-  const title = `${p.n}, ${p.t || ROLES[p.ro] || "academic"} at ${p.u} | HumWatan`;
+  const title = `${p.n}, ${p.t || ROLES[p.ro] || "academic"} at ${p.u} | Hum Watan`;
   const description = summary(p);
   return {
     title,
     description,
     alternates: { canonical: pageUrl(p.id) },
-    openGraph: { title: `${p.n} | HumWatan`, description, type: "profile", url: pageUrl(p.id), siteName: "HumWatan" },
-    twitter: { card: "summary", title: `${p.n} | HumWatan`, description },
+    openGraph: { title: `${p.n} | Hum Watan`, description, type: "profile", url: pageUrl(p.id), siteName: "Hum Watan" },
+    twitter: { card: "summary", title: `${p.n} | Hum Watan`, description },
     icons: { icon: ICON },
   };
 }
@@ -117,46 +115,11 @@ export default async function PersonPage({ params }: Props) {
   const connection = /^(Studied|Worked) at /.test(p.k || "") && (studied.length || worked.length) ? "" : p.k || LINKS[p.l];
   return (
     <>
-      <link rel="icon" href={ICON} />
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        rel="stylesheet"
-        precedence="default"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
-      />
-      <link
-        rel="stylesheet"
-        precedence="default"
-        href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%DB%81%D9%85%20%D9%88%D8%B7%D9%86&display=swap"
-      />
-      <link rel="stylesheet" precedence="default" href={CSS} />
+      <PageHead />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structured(p) }} />
 
       <a className="skip" href="#person">Skip to the profile</a>
-      <header className="nav" id="nav" data-over="page">
-        <div className="nav-inner">
-          <a className="brand" href="/" aria-label="HumWatan, home">
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32"><circle cx="9" cy="20" r="3.2" /><circle cx="23" cy="11" r="3.2" /><path d="M9 20 C 14 8, 18 24, 23 11" /></svg>
-            </span>
-            <span className="brand-word">HumWatan</span>
-            <span className="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span>
-          </a>
-          <nav className="nav-links" aria-label="Sections">
-            <a href="/#bridge">Bridge</a>
-            <a href="/#map">Map</a>
-            <a href="/#directory">Directory</a>
-            <a href="/#about">About</a>
-          </nav>
-          <div className="nav-actions">
-            <button type="button" className="nav-btn icon" id="theme-toggle" aria-label="Switch colour theme">
-              <svg className="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" /></svg>
-              <svg className="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
-            </button>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       <main className="person-page" id="person">
         <div className="wrap person-wrap">
@@ -172,10 +135,12 @@ export default async function PersonPage({ params }: Props) {
               </div>
             </div>
             <div>
-              <p className="p-title">
-                {p.t}
-                {showStatus ? <> <span className="badge">{status}</span></> : null}
-              </p>
+              {p.t || showStatus ? (
+                <p className="p-title">
+                  {p.t}
+                  {showStatus ? <> <span className="badge">{status}</span></> : null}
+                </p>
+              ) : null}
               <p className="p-where">
                 {department ? <>{department}<br /></> : null}
                 <strong>{p.u}</strong> · {placeOf(p)}
@@ -198,6 +163,7 @@ export default async function PersonPage({ params }: Props) {
               <section className="p-section"><h2>Research</h2><p>{p.r}</p></section>
             ) : null}
 
+            {p.hd ? null : (
             <section className="p-section">
               <h2>Connection to Pakistan</h2>
               {connection ? <p className="p-connection">{connection}</p> : null}
@@ -228,6 +194,7 @@ export default async function PersonPage({ params }: Props) {
                 <p className="p-source"><a href={source} target="_blank" rel="noopener">See the public source</a></p>
               ) : null}
             </section>
+            )}
 
             {p.sv ? (
               <section className="p-section">
@@ -260,7 +227,8 @@ export default async function PersonPage({ params }: Props) {
                 <li>Titles change, so confirm the details on their faculty profile.</li>
               </ul>
               <p className="p-fix">
-                Something out of date, or is this you? <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`}>Ask for a change or removal</a>.
+                Is this you?{" "}
+                <a className="link-btn" href={`/?fix=${encodeURIComponent(p.id)}`} data-update={p.id}>Update your listing</a>.
               </p>
             </section>
 
@@ -281,14 +249,21 @@ export default async function PersonPage({ params }: Props) {
         </div>
       </main>
 
-      <footer className="footer">
-        <div className="wrap footer-grid">
-          <div>
-            <a className="brand" href="/"><span className="brand-word">HumWatan</span><span className="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span></a>
-            <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
-          </div>
+      <Footer />
+
+      {/* "Update your listing" opens here (assets/js/person.js), as on the home page. */}
+      <div className="panel-backdrop" id="panel-backdrop" hidden></div>
+      <aside className="panel narrow" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden
+        tabIndex={-1} data-submit-to={FORM_TO} data-listing={`${p.n} (${p.u})`}>
+        <div className="panel-top">
+          <div className="panel-nav" hidden></div>
+          <button type="button" className="icon-btn" id="panel-close" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
-      </footer>
+        <div className="panel-body" id="panel-body"></div>
+      </aside>
+      <div className="toast" id="toast" role="status" aria-live="polite"></div>
 
       <script type="importmap" dangerouslySetInnerHTML={{ __html: MODULES }} />
       <Script type="module" src={SCRIPT} strategy="afterInteractive" crossOrigin="anonymous" />

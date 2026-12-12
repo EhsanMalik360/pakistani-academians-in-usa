@@ -1,4 +1,4 @@
-# HumWatan API
+# Hum Watan API
 
 FastAPI + Postgres (Supabase) backend for the directory. The Next.js site reads from it; editors use its
 `/api/admin` endpoints to add, edit and review. Deploying: [deploy/README.md](../deploy/README.md).

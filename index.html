@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HumWatan | Professors abroad with roots in Pakistan, a directory for students</title>
+<title>Hum Watan | Professors abroad with roots in Pakistan, a directory for students</title>
 <meta name="description" content="Find professors and researchers in the US, UK, Canada, Germany, Australia and South Korea who were born, raised, educated or worked in Pakistan. Search by the Pakistani university they attended, their field and where they teach, then write a strong first email.">
 <meta name="theme-color" content="#0A1611">
-<meta property="og:title" content="HumWatan | Professors abroad with roots in Pakistan">
+<meta property="og:title" content="Hum Watan | Professors abroad with roots in Pakistan">
 <meta property="og:description" content="A free directory for Pakistani students: find academics in six countries who studied at your university, including Aga Khan, King Edward, UET, NUST, COMSATS, LUMS, Punjab University and more.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://ehsanmalik360.github.io/pakistani-academians-in-usa/">
@@ -16,11 +16,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%DB%81%D9%85%20%D9%88%D8%B7%D9%86&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/main.css?v=e29aea34">
+<link rel="stylesheet" href="assets/css/main.css?v=f18a4ea1">
 <script>
   (function () {
     try {
-      var t = localStorage.getItem("humwatan.theme");
+      // The theme switch saves it as JSON (utils.js store), so "dark" comes back in quotes.
+      var t = (localStorage.getItem("humwatan.theme") || "").replace(/"/g, "");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch (e) {}
   })();
@@ -31,17 +32,18 @@
 
 <header class="nav" id="nav" data-over="hero">
   <div class="nav-inner">
-    <a class="brand" href="#top" aria-label="HumWatan, back to top">
+    <a class="brand" href="#top" aria-label="Hum Watan, back to top">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32"><circle cx="9" cy="20" r="3.2"/><circle cx="23" cy="11" r="3.2"/><path d="M9 20 C 14 8, 18 24, 23 11"/></svg>
       </span>
-      <span class="brand-word">HumWatan</span>
+      <span class="brand-word">Hum Watan</span>
       <span class="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#bridge">Bridge</a>
       <a href="#map">Map</a>
       <a href="#directory">Directory</a>
+      <a href="/universities/pakistan">Universities</a>
       <a href="#about">About</a>
     </nav>
     <div class="nav-actions">
@@ -245,7 +247,7 @@
         <article class="principle reveal">
           <span class="principle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
           <h3>Professors stay in control</h3>
-          <p id="correction-line">Listed here? Ask for a change or removal at any time.</p>
+          <p id="correction-line">Listed here? Update your listing.</p>
         </article>
       </div>
       <div class="embed-band reveal" id="for-universities">
@@ -258,7 +260,7 @@
         </div>
         <div class="cta-actions">
           <button type="button" class="btn primary" data-form="suggest">Suggest a professor</button>
-          <button type="button" class="btn" data-form="correct">Correct or remove a listing</button>
+          <button type="button" class="btn" data-form="correct">Update your listing</button>
         </div>
       </div>    </div>
   </section>
@@ -267,13 +269,18 @@
 <footer class="footer">
   <div class="wrap footer-grid">
     <div>
-      <a class="brand" href="#top"><span class="brand-word">HumWatan</span><span class="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span></a>
+      <a class="brand" href="#top"><span class="brand-word">Hum Watan</span><span class="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span></a>
       <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
     </div>
     <div>
       <h2>Help keep it accurate</h2>
       <p id="suggest-line"></p>
       <p id="updated"></p>
+    </div>
+    <div>
+      <h2>Browse by university</h2>
+      <p><a href="/universities/pakistan">Where they studied in Pakistan</a></p>
+      <p><a href="/universities/abroad">Where they teach abroad</a></p>
     </div>
   </div>
 </footer>
@@ -311,23 +318,24 @@
 <script type="importmap">
 {
  "imports": {
-  "./assets/js/directory.js": "./assets/js/directory.js?v=3f84f5ce",
-  "./assets/js/embed.js": "./assets/js/embed.js?v=69eb2eb6",
-  "./assets/js/forms.js": "./assets/js/forms.js?v=6f27e639",
-  "./assets/js/panel.js": "./assets/js/panel.js?v=8ec94fe6",
+  "./assets/js/directory.js": "./assets/js/directory.js?v=c06eb30f",
+  "./assets/js/embed.js": "./assets/js/embed.js?v=027be50e",
+  "./assets/js/forms.js": "./assets/js/forms.js?v=636d9772",
+  "./assets/js/listing-form.js": "./assets/js/listing-form.js?v=922fc631",
+  "./assets/js/panel.js": "./assets/js/panel.js?v=d7f4820b",
   "./assets/js/regions/au.js": "./assets/js/regions/au.js?v=7f7f4272",
   "./assets/js/regions/ca.js": "./assets/js/regions/ca.js?v=14617bd2",
   "./assets/js/regions/de.js": "./assets/js/regions/de.js?v=3db6acd3",
   "./assets/js/regions/gb.js": "./assets/js/regions/gb.js?v=277b69ba",
   "./assets/js/regions/kr.js": "./assets/js/regions/kr.js?v=fc529a0d",
   "./assets/js/regions/us.js": "./assets/js/regions/us.js?v=2ba7fbef",
-  "./assets/js/store.js": "./assets/js/store.js?v=a71447b0",
-  "./assets/js/utils.js": "./assets/js/utils.js?v=9138bcf2",
+  "./assets/js/store.js": "./assets/js/store.js?v=07fd3f10",
+  "./assets/js/utils.js": "./assets/js/utils.js?v=e43b1c26",
   "./assets/js/viz.js": "./assets/js/viz.js?v=66fa8661",
   "./assets/js/world.js": "./assets/js/world.js?v=acbf5270"
  }
 }
 </script>
-<script type="module" src="assets/js/main.js?v=07ba4e29"></script>
+<script type="module" src="assets/js/main.js?v=c9c743b6"></script>
 </body>
 </html>

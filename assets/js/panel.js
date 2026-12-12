@@ -72,7 +72,7 @@ function professorHtml(p) {
   const badges = [
     `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>`,
     `<span class="badge">${esc(ROLES[p.ro] || p.ro)}</span>`,
-    `<span class="badge">${esc(LINKS[p.l] || "Connection to Pakistan")}</span>`,
+    p.hd ? "" : `<span class="badge">${esc(LINKS[p.l] || "Connection to Pakistan")}</span>`,
     p.m ? `<span class="badge badge-mail">Email on profile</span>` : "",
     p.sv ? `<span class="badge badge-phd">Accepting PhD students</span>` : "",
     p.gr.length ? `<span class="badge badge-grant">Active research grant</span>` : "",
@@ -101,13 +101,13 @@ function professorHtml(p) {
         <a class="btn primary" href="${esc(p.p)}" target="_blank" rel="noopener">Open faculty profile ${ICONS.external}</a>
       </div>
     </div>
-    <section class="p-section"><h3>Research</h3><p>${esc(p.r)}</p></section>
+    ${p.hd ? "" : `<section class="p-section"><h3>Research</h3><p>${esc(p.r)}</p></section>
     <section class="p-section">
       <h3>Connection to Pakistan</h3>
       <p class="p-connection">${esc(p.k)}</p>
       ${ties}
       ${quote}
-    </section>
+    </section>`}
     <section class="p-section">
       <h3>At a glance</h3>
       <dl class="p-dl">
@@ -122,7 +122,7 @@ function professorHtml(p) {
         <dt>Status</dt><dd>${esc(STATUS[p.s] || p.s)}${p.s !== "active" ? ". Less likely to take new students." : ""}</dd>
         <dt>Contact</dt><dd>${p.m ? "Their faculty profile publishes an email address." : "Use the contact details on their faculty profile."} We don’t copy emails here.</dd>
       </dl>
-      <p class="p-fix">Something out of date? <button type="button" class="link-btn" data-form="correct" data-id="${esc(p.id)}">Suggest a correction</button>. If this is you, you can also ask to be removed.</p>
+      <p class="p-fix">Is this you? <button type="button" class="link-btn" data-form="correct" data-id="${esc(p.id)}">Update your listing</button>.</p>
     </section>
     ${sims.length ? `<section class="p-section"><h3>You might also look at</h3><div class="similar">${sims.map((x) => `
       <button type="button" data-open="${esc(x.id)}" style="--fc:${fieldColor(x)}"><span class="avatar" aria-hidden="true">${esc(initials(x.n))}</span>

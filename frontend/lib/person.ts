@@ -41,6 +41,7 @@ export type Person = {
   svUrl: string;
   gr: Grant[];
   rp?: Partial<Record<ResearchSite, string>>; // research profiles found (only those)
+  hd?: number; // 1: they asked to show only their name, university, field and faculty profile link
   sim: Similar[];
   checked: { supervision?: string; grants?: string };
   updated: string;
@@ -137,8 +138,8 @@ export const isHttps = (u?: string) => /^https:\/\//.test(u || "");
 /** A sentence for search results and link previews: who they are, where, and their tie to Pakistan. */
 export function summary(p: Person): string {
   const role = p.t || ROLES[p.ro] || "Academic";
-  const ties = p.a?.length ? `Studied at ${p.a.slice(0, 2).map(shortSchool).join(" and ")}` : LINKS[p.l] || "";
+  const ties = p.hd ? "" : p.a?.length ? `Studied at ${p.a.slice(0, 2).map(shortSchool).join(" and ")}` : LINKS[p.l] || "";
   const research = p.r ? ` Research: ${p.r}` : "";
-  const text = `${role} at ${p.u}, ${placeOf(p)}. ${ties}.${research}`;
+  const text = `${role} at ${p.u}, ${placeOf(p)}.${ties ? ` ${ties}.` : ""}${research}`;
   return text.length > 300 ? text.slice(0, 297).replace(/\s+\S*$/, "") + "…" : text;
 }

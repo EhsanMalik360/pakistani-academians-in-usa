@@ -13,7 +13,7 @@ const ICON =
 export default function NotFound() {
   return (
     <>
-      <title>Page not found | HumWatan</title>
+      <title>Page not found | Hum Watan</title>
       <meta name="robots" content="noindex" />
       <meta name="theme-color" content="#08130E" />
       <link rel="icon" href={ICON} />

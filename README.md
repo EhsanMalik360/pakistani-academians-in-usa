@@ -1,4 +1,4 @@
-# HumWatan — professors abroad with roots in Pakistan
+# Hum Watan — professors abroad with roots in Pakistan
 
 A single-page directory that helps Pakistani students find and contact academics in the United States, United Kingdom, Canada, Germany, Australia and South Korea who were born, raised, educated or worked in Pakistan. Static files only: no server, no database, no build step for the site itself.
 
@@ -14,7 +14,7 @@ Live site: https://ehsanmalik360.github.io/pakistani-academians-in-usa/
 - **Accepting PhD students** — a label on the card and the panel for people whose own university profile says they are accepting PhD students (the "Accepting PhD Students" field on many UK and Australian research portals), with the date it was checked. See *Refreshing the PhD-student flags* below.
 - **Active research grant**: a label, a filter and a panel line listing up to three active grants the person leads (title, funder, end date, link to the public record), from NIH and NSF (US), UKRI (UK) and the Australian Research Council. See *Refreshing the grant labels* below.
 - **Recent papers**: a panel line with the person's three latest papers (title, journal, year, link), from OpenAlex. Paper titles are searchable too. See *Refreshing the publications* below.
-- **Alumni widget**: a small card a Pakistani university can embed on its own website, showing how many of its graduates teach abroad (or in one country), five of them (a different five each day) and a link to the full list on HumWatan. "Show your alumni on your website" (under the bridge chart, and next to the result count when the directory is filtered to one university) opens a side panel with a live preview and the code to copy. See *The alumni widget* below.
+- **Alumni widget**: a small card a Pakistani university can embed on its own website, showing how many of its graduates teach abroad (or in one country), five of them (a different five each day) and a link to the full list on Hum Watan. "Show your alumni on your website" (under the bridge chart, and next to the result count when the directory is filtered to one university) opens a side panel with a live preview and the code to copy. See *The alumni widget* below.
 - **Professor panel** — full details, the source quote, similar people, and previous/next navigation (arrow keys work).
 - Light and dark themes, keyboard shortcuts (`/` to search, `Esc` to close), reduced-motion support, and mobile layouts.
 

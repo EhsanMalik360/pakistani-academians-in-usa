@@ -41,14 +41,14 @@ def list_people(f: PeopleFilter = Depends(people_filter), sort: Sort | None = No
 
 @router.get("/people/{slug}", response_model=PersonDetail)
 def get_person(slug: str, db: Session = Depends(get_db)):
-    return detail(_person_or_404(db, slug))
+    return detail(_person_or_404(db, slug), public=False)
 
 
 @router.post("/people", response_model=PersonDetail, status_code=201)
 def add_person(body: PersonCreate, user: User = Depends(security.current_user), db: Session = Depends(get_write_db)):
     person = create_person(db, body.model_dump(exclude_unset=True), user)
     db.commit()
-    return detail(_person_or_404(db, person.slug))
+    return detail(_person_or_404(db, person.slug), public=False)
 
 
 @router.patch("/people/{slug}", response_model=PersonDetail)
@@ -57,7 +57,7 @@ def edit_person(slug: str, body: PersonUpdate, user: User = Depends(security.cur
     person = _person_or_404(db, slug)
     update_person(db, person, body.model_dump(exclude_unset=True), user)
     db.commit()
-    return detail(person)
+    return detail(person, public=False)
 
 
 @router.delete("/people/{slug}", status_code=204)
@@ -162,7 +162,7 @@ def approve(sid: int, body: ReviewIn, user: User = Depends(security.current_user
     sub.person_id, sub.changes = person.id, data
     sub.status, sub.review_note, sub.reviewed_at, sub.reviewer_id = "approved", body.note, utcnow(), user.id
     db.commit()
-    return detail(_person_or_404(db, person.slug))
+    return detail(_person_or_404(db, person.slug), public=False)
 
 
 @router.post("/submissions/{sid}/reject", response_model=SubmissionOut)

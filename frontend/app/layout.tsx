@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 const THEME_SCRIPT = `
   (function () {
     try {
-      var t = localStorage.getItem("humwatan.theme");
+      // The theme switch saves it as JSON (utils.js store), so "dark" comes back in quotes.
+      var t = (localStorage.getItem("humwatan.theme") || "").replace(/"/g, "");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch (e) {}
   })();

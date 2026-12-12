@@ -14,6 +14,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const people: { id: string; updated: string }[] = await r.json();
     return [
       home,
+      ...["pakistan", "abroad"].map((g) => ({
+        url: `${SITE_URL}universities/${g}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+      })),
       ...people.map((p) => ({
         url: `${SITE_URL}people/${encodeURIComponent(p.id)}`,
         ...(p.updated ? { lastModified: p.updated } : {}),

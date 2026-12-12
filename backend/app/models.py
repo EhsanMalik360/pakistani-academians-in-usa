@@ -83,6 +83,8 @@ class Person(Base):
     works_count: Mapped[int | None] = mapped_column(Integer)
 
     published: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    # They asked to show only their name, university, field and faculty profile link: see services.HIDDEN.
+    details_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 

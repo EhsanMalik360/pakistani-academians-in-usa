@@ -11,7 +11,7 @@ from .text import person_slug_base, short_school, slugify, sort_name, unique_slu
 # Fields copied straight from the request onto the person.
 PLAIN_FIELDS = ["name", "title", "department", "field", "field_listed", "research", "status", "role",
                 "profile_url", "has_public_email", "link_type", "connection", "evidence_url",
-                "evidence_quote", "supervision", "supervision_url", "published"]
+                "evidence_quote", "supervision", "supervision_url", "published", "details_hidden"]
 
 
 # ---------- institutions ----------
@@ -137,15 +137,30 @@ HAS_GRANTS = exists().where(Grant.person_id == Person.id)
 HAS_PUBLICATIONS = exists().where(Publication.person_id == Person.id)
 
 
-def summary(p: Person, has_grants: bool, has_publications: bool) -> dict:
-    return {"slug": p.slug, "name": p.name, "title": p.title, "department": p.department, "field": p.field,
-            "role": p.role, "status": p.status, "link_type": p.link_type, "connection": p.connection,
-            "institution": institution_ref(p.institution), "accepting_students": bool(p.supervision),
-            "has_grants": bool(has_grants), "has_publications": bool(has_publications)}
+# What a person who asked to hide their details still shows: name, university (and where it is), field, status,
+# role and the faculty profile link. Everything else is blanked in every public output: the API, the site's data
+# files, profile pages, cards and the alumni widget. Editors still see it all.
+HIDDEN_SUMMARY = {"title": "", "department": "", "connection": "", "accepting_students": False,
+                  "has_grants": False, "has_publications": False}
+HIDDEN_DETAIL = {"field_listed": "", "research": "", "evidence_url": "", "evidence_quote": "", "supervision": None,
+                 "supervision_url": None, "openalex_id": None, "works_count": None, "studied_at": [],
+                 "worked_at": [], "publications": [], "grants": []}
 
 
-def detail(p: Person) -> dict:
-    out = summary(p, bool(p.grants), bool(p.publications))
+def summary(p: Person, has_grants: bool, has_publications: bool, public: bool = True) -> dict:
+    out = {"slug": p.slug, "name": p.name, "title": p.title, "department": p.department, "field": p.field,
+           "role": p.role, "status": p.status, "link_type": p.link_type, "connection": p.connection,
+           "institution": institution_ref(p.institution), "accepting_students": bool(p.supervision),
+           "has_grants": bool(has_grants), "has_publications": bool(has_publications),
+           "details_hidden": p.details_hidden}
+    if public and p.details_hidden:
+        out.update(HIDDEN_SUMMARY)
+    return out
+
+
+def detail(p: Person, public: bool = True) -> dict:
+    """Everything about a person. public=False for editors, who see hidden details too."""
+    out = summary(p, bool(p.grants), bool(p.publications), public=False)
     out.update(
         field_listed=p.field_listed, research=p.research, profile_url=p.profile_url,
         has_public_email=p.has_public_email, evidence_url=p.evidence_url, evidence_quote=p.evidence_quote,
@@ -153,4 +168,6 @@ def detail(p: Person) -> dict:
         studied_at=[pakistan_ref(l.institution) for l in p.pakistan_links if l.relation == "studied"],
         worked_at=[pakistan_ref(l.institution) for l in p.pakistan_links if l.relation == "worked"],
         publications=p.publications, grants=p.grants, published=p.published, updated_at=p.updated_at)
+    if public and p.details_hidden:
+        out.update(HIDDEN_SUMMARY, **HIDDEN_DETAIL)
     return out

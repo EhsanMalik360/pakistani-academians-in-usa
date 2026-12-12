@@ -10,6 +10,10 @@ export function markup(file: string): string {
   return readFileSync(path.join(process.cwd(), "app", file), "utf8");
 }
 
+/** Where the forms are emailed (a FormSubmit alias), read from the home page's HUMWATAN_CONFIG so it's set in one
+ *  place. */
+export const FORM_TO = markup("home-body.html").match(/submitTo:\s*"([^"]*)"/)?.[1] || "";
+
 /** A file in public/ with a stamp of its content (?v=...), so its address changes exactly when the file does.
  *  Stamped addresses are cached for a year (next.config.mjs): a returning visitor's phone asks for nothing again. */
 export function stamped(url: string): string {

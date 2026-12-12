@@ -19,7 +19,7 @@ from ..models import PakistanInstitution, Person, SiteMeta, SlugAlias
 router = APIRouter(prefix="/site", tags=["site files"])
 
 DATA_HEADER = (
-    "// Student-facing directory data, served by the HumWatan API from its database.\n"
+    "// Student-facing directory data, served by the Hum Watan API from its database.\n"
     "// Fields: n = name, u = university, d = department, t = title, c = field,\n"
     "// r = research area, k = connection to Pakistan (from a public source),\n"
     "// a = Pakistani institutions attended, s = status (active | emeritus | adjunct | visiting),\n"
@@ -68,6 +68,11 @@ def _compact(p: Person) -> dict:
     row.update(f=p.field_listed, l=p.link_type, q=p.evidence_quote)
     row.update(co=p.institution.country, st=p.institution.region, ro=p.role, m=1 if p.has_public_email else 0,
                id=p.slug)
+    if p.details_hidden:  # name, university, field and profile link only (services.HIDDEN_SUMMARY)
+        row.update(d="", t="", r="", k="", a=[], f="", q="", hd=1)
+        row.pop("e", None)
+        if "w" in row:
+            row["w"] = []
     return row
 
 
@@ -100,9 +105,9 @@ def build_data_js(db: Session) -> str:
 
 # What the home page needs of everyone: enough to draw the points of light, the maps and the filters and to
 # count them. Card text and full profiles load as they are shown, and typed searches run on the server.
-SLIM_KEEP = ("n", "u", "c", "a", "s", "w", "l", "co", "st", "ro", "m", "id")
+SLIM_KEEP = ("n", "u", "c", "a", "s", "w", "l", "co", "st", "ro", "m", "id", "hd")
 SLIM_HEADER = (
-    "// Everyone in the directory, in brief, served by the HumWatan API from its database.\n"
+    "// Everyone in the directory, in brief, served by the Hum Watan API from its database.\n"
     "// Fields as in data.js: n = name, u = university, c = field, a = Pakistani institutions attended,\n"
     "// s = status, w = Pakistani institutions they worked at, l = link type, co = country, st = region,\n"
     "// ro = role, m = 1 if the faculty profile publishes an email, id = stable link id.\n"
@@ -120,35 +125,35 @@ def build_people_js(db: Session) -> str:
 def build_publications_js(db: Session) -> str:
     people = {}
     for p in _people(db, Person.publications):
-        if p.publications or p.openalex_id:
+        if (p.publications or p.openalex_id) and not p.details_hidden:
             people[p.slug] = {"a": p.openalex_id, "n": p.works_count,
                               "w": [{"t": w.title, "y": w.year, "v": w.venue, "u": w.url} for w in p.publications]}
     payload = {"checked": _meta(db).get("publications_checked") or "", "people": people}
     return ("// Latest publications, from OpenAlex (openalex.org), matched by name, university and research field.\n"
-            "// Served by the HumWatan API from its database.\n"
+            "// Served by the Hum Watan API from its database.\n"
             f"window.PUBLICATIONS = {_dumps(payload)};\n"
             'window.dispatchEvent(new Event("humwatan:publications"));\n')
 
 
 def build_grants_js(db: Session) -> str:
     people = {p.slug: [{"s": g.source, "t": g.title, "e": g.ends_on, "u": g.url} for g in p.grants]
-              for p in _people(db, Person.grants) if p.grants}
+              for p in _people(db, Person.grants) if p.grants and not p.details_hidden}
     payload = {"checked": _meta(db).get("grants_checked") or "", "people": people}
     return ("// Who leads an active research grant, from NIH, NSF, UKRI and ARC records.\n"
-            "// Served by the HumWatan API from its database.\n"
+            "// Served by the Hum Watan API from its database.\n"
             f"window.GRANTS = {_dumps(payload)};\n")
 
 
 def build_supervision_js(db: Session) -> str:
     people, links = {}, {}
     for p in _people(db):
-        if p.supervision:
+        if p.supervision and not p.details_hidden:
             people[p.slug] = p.supervision
             if p.supervision_url:
                 links[p.slug] = p.supervision_url
     payload = {"checked": _meta(db).get("supervision_checked") or "", "people": people, "links": links}
     return ("// Who says they are accepting PhD students, read from their own university profile.\n"
-            "// Served by the HumWatan API from its database.\n"
+            "// Served by the Hum Watan API from its database.\n"
             f"window.SUPERVISION = {_dumps(payload)};\n")
 
 
@@ -157,6 +162,8 @@ def _widget_groups(db: Session) -> list[tuple[PakistanInstitution, list[Person]]
     groups: dict[int, list[Person]] = {}
     schools: dict[int, PakistanInstitution] = {}
     for p in _people(db, Person.pakistan_links):
+        if p.details_hidden:
+            continue
         for link in p.pakistan_links:
             if link.relation == "studied":
                 schools[link.institution_id] = link.institution
@@ -248,6 +255,30 @@ def person(name: str, db: Session = Depends(get_db)):
     row = {k: v for k, v in row.items() if k != "pb"}  # papers aren't shown on profiles
     return {**row, "sim": sim, "checked": c.checked, "updated": c.updated.get(row["id"], ""),
             "region": site_search.STATE_NAMES.get(row.get("st") or "") or regions.get(row.get("st") or "", "")}
+
+
+@router.get("/universities.json")
+def universities(db: Session = Depends(get_db)):
+    """The universities pages: where the people listed teach (abroad: name, country, region, how many people) and the
+    Pakistani institutions they studied at (pakistan: name, how many), each in alphabetical order."""
+    c = site_search.corpus(db)
+    regions = _meta(db).get("regions") or {}
+    teach: dict[str, dict] = {}
+    studied: Counter = Counter()
+    for row in c.rows.values():
+        u = teach.setdefault(row["u"], {"co": Counter(), "st": Counter(), "n": 0})
+        u["n"] += 1
+        u["co"][row.get("co") or ""] += 1
+        u["st"][row.get("st") or ""] += 1
+        studied.update(set(row.get("a") or []))  # hidden details leave this empty
+    abroad = []
+    for name, u in teach.items():
+        st = u["st"].most_common(1)[0][0]  # a university with campuses in several places: where most of them are
+        abroad.append({"name": name, "co": u["co"].most_common(1)[0][0], "n": u["n"],
+                       "region": site_search.STATE_NAMES.get(st) or regions.get(st, "")})
+    abroad.sort(key=lambda u: u["name"].lower())
+    pakistan = sorted(({"name": k, "n": n} for k, n in studied.items() if k), key=lambda u: u["name"].lower())
+    return {"abroad": abroad, "pakistan": pakistan, "people": len(c.rows)}
 
 
 @router.get("/sitemap.json")

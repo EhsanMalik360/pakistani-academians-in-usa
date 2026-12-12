@@ -56,6 +56,7 @@ class PersonSummary(BaseModel):
     accepting_students: bool
     has_grants: bool
     has_publications: bool
+    details_hidden: bool = False
 
 
 class PublicationOut(BaseModel):
@@ -128,6 +129,7 @@ class PersonFields(BaseModel):
     studied_at: list[str] | None = Field(None, max_length=20)
     worked_at: list[str] | None = Field(None, max_length=20)
     published: bool | None = None
+    details_hidden: bool | None = None
 
     @field_validator("field")
     @classmethod

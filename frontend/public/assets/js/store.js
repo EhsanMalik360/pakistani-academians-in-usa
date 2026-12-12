@@ -227,6 +227,7 @@ export const state = {
   fields: new Set(),
   schools: new Set(),
   states: new Set(),
+  unis: new Set(),
   links: new Set(),
   active: false,
   email: false,
@@ -235,7 +236,7 @@ export const state = {
   sort: "relevance",
   view: "cards",
 };
-export const FACETS = ["countries", "fields", "schools", "states", "roles", "links"];
+export const FACETS = ["countries", "fields", "schools", "states", "unis", "roles", "links"];
 /** Countries that actually have people, largest first. */
 export const COUNTRY_KEYS = Object.keys(COUNTRIES).filter((co) => people.some((p) => p.co === co))
   .sort((a, b) => people.filter((p) => p.co === b).length - people.filter((p) => p.co === a).length);
@@ -279,12 +280,17 @@ export function reset() {
 /** The single country the page is focused on, or null for all countries. */
 export const lens = () => (state.countries.size === 1 ? [...state.countries][0] : null);
 
-/** Focus the whole page on one country (or all, with null). Drops regions outside it; "all" drops every region. */
+/** Focus the whole page on one country (or all, with null). Drops regions and universities outside it; "all" drops
+ *  every one. */
 export function setLens(co) {
   state.countries = co ? new Set([co]) : new Set();
   for (const st of [...state.states]) {
     const p = people.find((x) => x.st === st);
     if (!co || (p && p.co !== co)) state.states.delete(st);
+  }
+  for (const u of [...state.unis]) {
+    const p = people.find((x) => x.u === u);
+    if (!co || (p && p.co !== co)) state.unis.delete(u);
   }
   changed();
 }
@@ -418,6 +424,7 @@ function matches(p, skip, ws) {
   if (skip !== "fields" && state.fields.size && !state.fields.has(p.c)) return false;
   if (skip !== "schools" && state.schools.size && !p.a.some((s) => state.schools.has(s))) return false;
   if (skip !== "states" && state.states.size && !state.states.has(p.st)) return false;
+  if (skip !== "unis" && state.unis.size && !state.unis.has(p.u)) return false;
   if (skip !== "links" && state.links.size && !state.links.has(p.l)) return false;
   if (state.active && p.s !== "active") return false;
   if (state.email && !p.m) return false;
@@ -482,6 +489,7 @@ const VALUES = {
   fields: (p) => [p.c],
   schools: (p) => p.a,
   states: (p) => [p.st],
+  unis: (p) => [p.u],
   links: (p) => [p.l],
 };
 
@@ -501,7 +509,7 @@ export const inLens = () => {
 
 /* -------------------------------------------------------------------- url */
 
-const PARAMS = { q: "q", countries: "country", roles: "role", fields: "field", schools: "school", states: "state", links: "link" };
+const PARAMS = { q: "q", countries: "country", roles: "role", fields: "field", schools: "school", states: "state", unis: "uni", links: "link" };
 
 export function readUrl() {
   const u = new URLSearchParams(location.search);

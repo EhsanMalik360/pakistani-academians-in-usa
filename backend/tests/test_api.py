@@ -288,3 +288,34 @@ def test_research_profiles_show_only_those_found(client, tmp_path):
         "scholar": "https://scholar.google.com/citations?user=AbCdEfGhIjKl"}
     assert client.get(f"/api/site/person/{other}.json").json()["rp"] == {
         "researchgate": "https://www.researchgate.net/profile/Adeel-Razi"}
+
+
+def test_hidden_details_show_only_name_university_field_and_profile(client, editor):
+    pid = "atif-mian-princeton-university"
+    r = client.patch(f"/api/admin/people/{pid}", headers=editor, json={"details_hidden": True})
+    assert r.status_code == 200 and r.json()["details_hidden"] and r.json()["research"]  # editors still see it all
+    person = client.get(f"/api/site/person/{pid}.json").json()
+    assert person["hd"] == 1 and person["n"] == "Atif Mian" and person["u"] == "Princeton University"
+    assert person["p"] and person["c"]
+    assert not any(person[k] for k in ("t", "d", "r", "k", "a", "q", "f", "sv", "gr", "rp")) and "e" not in person
+    public = client.get(f"/api/people/{pid}").json()
+    assert public["details_hidden"] and not public["research"] and not public["studied_at"] and public["profile_url"]
+    assert pid not in client.get("/api/site/search", params={"q": "household debt"}).json()["ids"]
+    assert pid in client.get("/api/site/search", params={"q": "atif mian"}).json()["ids"]
+    assert client.get("/api/site/cards", params={"id": pid}).json()[pid]["r"] == ""
+    client.patch(f"/api/admin/people/{pid}", headers=editor, json={"details_hidden": False})
+    assert client.get(f"/api/site/person/{pid}.json").json()["r"]
+
+
+def test_universities_list_where_they_teach_and_studied(client):
+    d = client.get("/api/site/universities.json").json()
+    people = client.get("/api/site/sitemap.json").json()
+    assert d["people"] == len(people)
+    assert sum(u["n"] for u in d["abroad"]) == d["people"]  # everyone teaches somewhere
+    names = [u["name"] for u in d["abroad"]]
+    assert names == sorted(names, key=str.lower) and len(set(names)) == len(names)
+    assert all(u["co"] and u["n"] > 0 for u in d["abroad"])
+    princeton = next(u for u in d["abroad"] if u["name"] == "Princeton University")
+    assert princeton["co"] == "US" and princeton["region"] == "New Jersey"
+    studied = {u["name"]: u["n"] for u in d["pakistan"]}
+    assert list(studied) == sorted(studied, key=str.lower) and all(n > 0 for n in studied.values())

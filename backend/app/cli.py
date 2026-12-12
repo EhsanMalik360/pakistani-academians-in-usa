@@ -4,6 +4,9 @@
     python -m app.cli create-user --email you@example.org --role admin
     python -m app.cli reindex                  # rebuild the search index
     python -m app.cli import-research-links    # load research_links.json (Scholar, ResearchGate, Academia.edu)
+    python -m app.cli hide-details <profile-id>   # show only name, university, field and faculty profile link
+    python -m app.cli show-details <profile-id>   # undo that
+    python -m app.cli hidden                   # who has hidden their details
 
 The database is HUMWATAN_DATABASE_URL (from the environment or backend/.env). Supabase backs it up daily.
 """
@@ -19,7 +22,7 @@ from sqlalchemy import select
 from . import config, db, search
 from .constants import USER_ROLES
 from .importer import import_legacy, import_research_links
-from .models import User
+from .models import Person, SlugAlias, User
 from .security import hash_password
 
 
@@ -37,6 +40,12 @@ def main(argv=None):
     p.add_argument("--role", choices=USER_ROLES, default="editor")
 
     sub.add_parser("reindex", help="Rebuild the full-text search index")
+
+    for name, what in (("hide-details", "Show only their name, university, field and faculty profile link"),
+                       ("show-details", "Show their full details again")):
+        p = sub.add_parser(name, help=what + " (after confirming the request with them)")
+        p.add_argument("ids", nargs="+", help="Profile ids, as in humwatan.org/people/<id>")
+    sub.add_parser("hidden", help="List everyone whose details are hidden")
 
     p = sub.add_parser("import-research-links", help="Replace research profiles with those in research_links.json")
     p.add_argument("--file", type=Path, default=config.REPO_DIR / "research_links.json")
@@ -69,6 +78,26 @@ def main(argv=None):
             n = search.rebuild(s)
             s.commit()
         print(f"Indexed {n} people")
+
+    elif args.command in ("hide-details", "show-details"):
+        hide = args.command == "hide-details"
+        with db.write_session() as s:
+            for pid in args.ids:
+                pid = pid.rstrip("/").rsplit("/", 1)[-1]
+                person = s.scalar(select(Person).where(Person.slug == pid)) or s.scalar(
+                    select(Person).join(SlugAlias, SlugAlias.person_id == Person.id).where(SlugAlias.old_slug == pid))
+                if not person:
+                    sys.exit(f"No one with the profile id {pid}; nothing was changed.")
+                person.details_hidden = hide
+                search.index_person(s, person)
+                print(f"{'Hid' if hide else 'Showing again'}: {person.name} ({person.institution.name})")
+            s.commit()
+
+    elif args.command == "hidden":
+        with db.write_session() as s:
+            people = s.scalars(select(Person).where(Person.details_hidden.is_(True)).order_by(Person.sort_name))
+            rows = [f"{p.slug}  {p.name} ({p.institution.name})" for p in people]
+        print("\n".join(rows) or "No one has hidden their details.")
 
     elif args.command == "import-research-links":
         with db.write_session() as s:

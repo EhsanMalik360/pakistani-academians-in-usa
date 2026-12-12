@@ -98,6 +98,7 @@ def init_db() -> None:
 
     run_script(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
     Base.metadata.create_all(engine)
+    _add_missing_columns()
     # Only where it's off. ALTER TABLE waits for every open transaction that has read the table, and every
     # query after it waits behind it: run on each start, it could hold up the live site, or fail the start
     # outright when a connection the database's pooler hasn't let go of still has a transaction open.
@@ -108,6 +109,26 @@ def init_db() -> None:
     todo = [t.name for t in Base.metadata.sorted_tables if t.name in off]
     if todo:
         run_script(";\n".join(f'ALTER TABLE "{name}" ENABLE ROW LEVEL SECURITY' for name in todo))
+
+
+# Columns added to tables that already existed, which create_all doesn't do: (table, column) -> definition.
+ADDED_COLUMNS = {
+    ("people", "details_hidden"): "boolean NOT NULL DEFAULT false",
+}
+
+
+def _add_missing_columns() -> None:
+    """Add any of ADDED_COLUMNS a table doesn't have yet, once. Only when missing, for the reason above; and with
+    a short lock timeout, so a busy table makes this start fail (and the running version carry on) rather than
+    hold up the live site."""
+    with engine.connect() as conn:
+        have = {(t, c) for t, c in conn.execute(text(
+            "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = :s"),
+            {"s": schema})}
+    todo = [(t, c, d) for (t, c), d in ADDED_COLUMNS.items() if (t, c) not in have]
+    if todo:
+        run_script("SET LOCAL lock_timeout = '10s';\n" + ";\n".join(
+            f'ALTER TABLE "{t}" ADD COLUMN IF NOT EXISTS "{c}" {d}' for t, c, d in todo))
 
 
 def run_script(sql: str, on: Engine | None = None) -> None:
