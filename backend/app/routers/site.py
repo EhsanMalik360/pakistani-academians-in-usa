@@ -104,14 +104,15 @@ def build_data_js(db: Session) -> str:
 
 
 # What the home page needs of everyone: enough to draw the points of light, the maps and the filters and to
-# count them. Card text and full profiles load as they are shown, and typed searches run on the server.
-SLIM_KEEP = ("n", "u", "c", "a", "s", "w", "l", "co", "st", "ro", "m", "id", "hd")
+# count them, and each card as it first shows (the job title too, so cards never wait for the server). Profile
+# links and full profiles load as they are shown, and typed searches run on the server.
+SLIM_KEEP = ("n", "u", "t", "c", "a", "s", "w", "l", "co", "st", "ro", "m", "id", "hd")
 SLIM_HEADER = (
     "// Everyone in the directory, in brief, served by the Hum Watan API from its database.\n"
-    "// Fields as in data.js: n = name, u = university, c = field, a = Pakistani institutions attended,\n"
+    "// Fields as in data.js: n = name, u = university, t = job title, c = field, a = Pakistani institutions attended,\n"
     "// s = status, w = Pakistani institutions they worked at, l = link type, co = country, st = region,\n"
     "// ro = role, m = 1 if the faculty profile publishes an email, id = stable link id.\n"
-    "// Searches go to /api/site/search, card text to /api/site/cards and full profiles to /api/site/person.\n\n"
+    "// Searches go to /api/site/search, profile links to /api/site/cards and full profiles to /api/site/person.\n\n"
 )
 
 
@@ -199,7 +200,9 @@ def _serve(request: Request, db: Session, key: str, build, media_type: str) -> R
         hit = (version, body, '"' + hashlib.sha1(body).hexdigest()[:16] + '"')
         _cache[key] = hit
     _, body, etag = hit
-    headers = {"ETag": etag, "Cache-Control": "public, max-age=60, stale-while-revalidate=600"}
+    # Fresh for five minutes; after that a returning visitor's browser shows the copy it has at once and fetches the
+    # newer one in the background (for up to a day), rather than making them wait for it.
+    headers = {"ETag": etag, "Cache-Control": "public, max-age=300, stale-while-revalidate=86400"}
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
     return Response(body, media_type=media_type, headers=headers)
@@ -219,13 +222,17 @@ def people_js(request: Request, db: Session = Depends(get_db)):
     return _serve(request, db, "people.js", lambda: build_people_js(db), JS)
 
 
+CARD_KEEP = ("t", "r", "p")
+FIRST_CARDS = 40  # the first cards a search shows, and more: their text comes with the answer
+
+
 @router.get("/search")
 def search(q: str = Query("", max_length=200), db: Session = Depends(get_db)):
-    """Everyone matching a search, best first, with the words used (after fixing typos)."""
-    return site_search.search(db, q)
-
-
-CARD_KEEP = ("t", "r", "p")
+    """Everyone matching a search, best first, with the words used (after fixing typos), and the text of the first
+    cards (cards: id -> title, research, profile link), so they show without asking again."""
+    hit = site_search.search(db, q)
+    rows = site_search.corpus(db).rows
+    return {**hit, "cards": {i: {k: rows[i].get(k) for k in CARD_KEEP} for i in hit["ids"][:FIRST_CARDS] if i in rows}}
 
 
 @router.get("/cards")

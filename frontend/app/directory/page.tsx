@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 
 import { Footer, Header, PageHead } from "@/lib/chrome";
-import { SITE_URL, markup, moduleMap, pageTail, stamped } from "@/lib/site";
+import { SITE_URL, markup, moduleHead, pageTail, stamped } from "@/lib/site";
 
 const DESCRIPTION =
   "Search every professor and researcher in Hum Watan by name, research topic or university, and narrow it down by field, country and the Pakistani university they attended.";
@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 const BODY = markup("directory-body.html");
 const TAIL = pageTail();
 const MAIN = stamped("/assets/js/main.js");
-const MODULES = moduleMap();
+const MODULES = moduleHead();
 
 export default function Directory() {
   return (
@@ -41,10 +41,11 @@ export default function Directory() {
       <PageHead />
       <a className="skip" href="#directory">Skip to the directory</a>
       <Header current="directory" />
+      {/* Before any module loads: the import map, and every module asked for at once (lib/site.ts). */}
+      <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: MODULES }} />
       <div id="humwatan" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: BODY }} />
       <Footer help />
       <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: TAIL }} />
-      <script type="importmap" dangerouslySetInnerHTML={{ __html: MODULES }} />
       <Script type="module" src={MAIN} strategy="afterInteractive" crossOrigin="anonymous" />
     </>
   );

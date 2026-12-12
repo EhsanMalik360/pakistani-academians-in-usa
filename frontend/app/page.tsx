@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 
-import { SITE_URL, markup, moduleMap, stamped } from "@/lib/site";
+import { SITE_URL, markup, moduleHead, stamped } from "@/lib/site";
 
 const ICON =
   "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>";
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 const BODY = markup("home-body.html");
 const CSS = stamped("/assets/css/main.css");
 const MAIN = stamped("/assets/js/main.js");
-const MODULES = moduleMap();
+const MODULES = moduleHead();
 
 export default function Home() {
   return (
@@ -50,10 +50,11 @@ export default function Home() {
         href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&text=%DB%81%D9%85%20%D9%88%D8%B7%D9%86&display=swap"
       />
       <link rel="stylesheet" precedence="default" href={CSS} />
+      {/* Before any module loads: the stamped address of each one, so browsers can keep them, and all of them asked
+          for at once. */}
+      <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: MODULES }} />
       {/* The original page, unchanged. `display: contents` keeps this wrapper out of the layout. */}
       <div id="humwatan" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: BODY }} />
-      {/* Before any module loads: the stamped address of each one, so browsers can keep them. */}
-      <script type="importmap" dangerouslySetInnerHTML={{ __html: MODULES }} />
       <Script type="module" src={MAIN} strategy="afterInteractive" crossOrigin="anonymous" />
     </>
   );

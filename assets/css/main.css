@@ -743,6 +743,21 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .grid[data-view="cards"] .card { container-type: inline-size; }
 @container (max-width: 16.5rem) { .card-foot:has(.badge) .link-word { display: none; } }
 .card-links a:hover { text-decoration: underline; }
+.card-links .link-wait { display: inline-flex; gap: 0.25rem; align-items: center; visibility: hidden; } /* the link, on its way */
+.card-links .link-wait svg { width: 14px; height: 14px; }
+@container (max-width: 16.5rem) { .card-foot:has(.badge) .link-wait .link-word { display: none; } }
+
+/* Grey stand-in cards, while everyone loads. */
+.card.skel { --fc: var(--rule-2); min-height: 12.5rem; animation: none; pointer-events: none; }
+.card.skel:hover { transform: none; box-shadow: none; }
+.skel i { display: block; height: 0.75rem; width: 75%; border-radius: 4px; background: var(--surface-2); }
+.skel i + i { margin-top: 0.5rem; width: 50%; }
+.skel .card-top div { padding-top: 0.2rem; }
+.skel .avatar { background: var(--surface-2); border-color: transparent; }
+.skel i, .skel .avatar { animation: skel 1.3s ease-in-out infinite; }
+@keyframes skel { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .skel i, .skel .avatar { animation: none; } }
+@media (max-width: 600px) { .skel:nth-child(n+4) { display: none; } }
 .badge { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.5; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--rule-2); border-radius: 99px; padding: 0.1rem 0.55rem; }
 .mail-dot { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); flex: none; }
 .mail-dot svg { width: 13px; height: 13px; }
@@ -796,7 +811,6 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .sentinel { height: 1px; }
 .load-more { display: flex; margin: 1.1rem auto 0; }
 /* The home page's few cards, before the link to the rest. */
-.picks:empty { min-height: 26rem; }
 .picks-more { display: flex; justify-content: center; margin-top: 1.4rem; }
 
 /* ==========================================================================

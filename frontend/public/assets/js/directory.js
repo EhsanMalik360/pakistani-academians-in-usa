@@ -3,7 +3,7 @@ import {
   people, state, FIELDS, FIELD_SHORT, FIELD_TAG, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
   on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount,
   openProfessor, fieldColor, countryName, countryShort, regionName, regionShort, lens,
-  loadCards, searching, startSearch, profileUrl, REMOTE,
+  loadCards, hasCard, searching, startSearch, profileUrl, REMOTE,
 } from "./store.js";
 
 const PHONE = window.matchMedia("(max-width: 600px)").matches;
@@ -31,7 +31,6 @@ export function card(p, i = 0, ws = words()) {
     : p.w.length
       ? p.w.slice(0, 2).map((s) => `<li><span class="tie plain" title="Worked at ${esc(s)}">Worked at ${esc(shortSchool(s))}</span></li>`).join("")
       : `<li><span class="tie plain">${esc(LINKS[p.l] || "Connection to Pakistan")}</span></li>`;
-  const badge = p.s && p.s !== "active" ? `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>` : p.m ? `<span class="mail-dot" role="img" title="Email address on their faculty profile" aria-label="Email address on their faculty profile">${ICONS.mail}</span>` : "";
   return `<article class="card" style="--fc:${fieldColor(p)};--i:${i % BATCH}" data-id="${esc(p.id)}">
     ${REMOTE
       ? `<a class="card-hit" href="${esc(profileUrl(p.id))}" aria-label="Open details for ${esc(p.n)}"></a>`
@@ -44,9 +43,30 @@ export function card(p, i = 0, ws = words()) {
     ${p.hd ? "" : `<ul class="ties" aria-label="Studied in Pakistan at">${ties}</ul>`}
     <div class="card-foot">
       ${p.c ? `<span class="ftag" title="${esc(p.c)}">${esc(FIELD_TAG[p.c] || p.c)}</span>` : "<span></span>"}
-      <span class="card-links">${badge}${p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener" aria-label="Faculty profile (opens their university page)"><span class="link-word">Profile</span> ${ICONS.external}</a>` : ""}</span>
+      <span class="card-links">${cardLinks(p)}</span>
     </div>
   </article>`;
+}
+
+/** The corner of a card: their status or the email sign, and the link to their faculty profile. Until the link has
+ * arrived, a stand-in of the same size keeps its place, so nothing moves when it does. */
+function cardLinks(p) {
+  const badge = p.s && p.s !== "active" ? `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>` : p.m ? `<span class="mail-dot" role="img" title="Email address on their faculty profile" aria-label="Email address on their faculty profile">${ICONS.mail}</span>` : "";
+  const link = !hasCard(p)
+    ? `<span class="link-wait" aria-hidden="true"><span class="link-word">Profile</span> ${ICONS.external}</span>`
+    : p.p ? `<a href="${esc(p.p)}" target="_blank" rel="noopener" aria-label="Faculty profile (opens their university page)"><span class="link-word">Profile</span> ${ICONS.external}</a>` : "";
+  return badge + link;
+}
+
+/** Fill in the profile links of cards already showing, once they've arrived. */
+function fillLinks(grid, shownPeople) {
+  if (shownPeople.every(hasCard)) return;
+  loadCards(shownPeople).then(() => {
+    for (const p of shownPeople) {
+      const corner = hasCard(p) && grid.querySelector(`.card[data-id="${CSS.escape(p.id)}"] .card-links`);
+      if (corner && corner.querySelector(".link-wait")) corner.innerHTML = cardLinks(p);
+    }
+  });
 }
 
 /* ---------------------------------------------------------------- facets */
@@ -199,9 +219,6 @@ function emptyState() {
   </div>`;
 }
 
-let rendering = 0;
-let queue = Promise.resolve();
-
 // Back from a profile page: the same search, with as many cards as were showing and at the same place.
 const RETURN_KEY = "humwatan.return";
 const RETURN_MAX = 90; // cards brought back at once; one /cards call fetches up to 100
@@ -231,8 +248,6 @@ function renderResults() {
   }
   list = results();
   shown = 0;
-  rendering++;
-  queue = Promise.resolve();
   const grid = $("#grid");
   grid.dataset.view = state.view;
   grid.innerHTML = list.length ? "" : emptyState();
@@ -240,23 +255,21 @@ function renderResults() {
   renderCount();
 }
 
-/** Add the next batch of cards, once their text has loaded. Batches go in order, and a new search drops any
- * batch still loading for the old one. */
+/** Add the next batch of cards. They show at once, with what people.js has; their profile links follow, and the
+ * batch after them is fetched now, before it's asked for. */
 function more() {
-  queue = queue.then(async () => {
-    if (shown >= list.length) return updateMore();
-    const run = rendering;
-    const ws = words();
-    const back = returning;
-    returning = null;
-    const next = list.slice(shown, shown + Math.max(batch(), Math.min(back?.shown || 0, RETURN_MAX)));
-    shown += next.length;
-    await loadCards(next);
-    if (run !== rendering) return;
-    $("#grid").insertAdjacentHTML("beforeend", next.map((p, i) => card(p, i, ws)).join(""));
-    updateMore();
-    if (back) requestAnimationFrame(() => window.scrollTo({ top: back.y, behavior: "instant" }));
-  });
+  if (shown >= list.length) return updateMore();
+  const ws = words();
+  const back = returning;
+  returning = null;
+  const next = list.slice(shown, shown + Math.max(batch(), Math.min(back?.shown || 0, RETURN_MAX)));
+  shown += next.length;
+  const grid = $("#grid");
+  grid.insertAdjacentHTML("beforeend", next.map((p, i) => card(p, i, ws)).join(""));
+  updateMore();
+  if (back) requestAnimationFrame(() => window.scrollTo({ top: back.y, behavior: "instant" }));
+  fillLinks(grid, next);
+  loadCards(list.slice(shown, shown + batch()));
 }
 
 function updateMore() {
@@ -394,12 +407,12 @@ function fitPicks(grid) {
   $$(".card", grid).forEach((c, i) => { c.hidden = i >= keep; });
 }
 
-export async function initPicks() {
+export function initPicks() {
   const grid = $("#picks");
   const picks = choosePicks();
-  await loadCards(picks);
   grid.innerHTML = picks.map((p, i) => card(p, i, [])).join("");
   fitPicks(grid);
+  fillLinks(grid, picks);
   window.addEventListener("resize", debounce(() => fitPicks(grid), 150));
   // A Pakistani university on a card: everyone who studied there, in the directory.
   grid.addEventListener("click", (e) => {

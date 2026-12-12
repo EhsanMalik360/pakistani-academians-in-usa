@@ -166,10 +166,10 @@ existing table needs one statement in Supabase's **SQL editor** before you deplo
 **Backups.** Supabase backs up the database every day (Pro keeps 7 days; point-in-time recovery is an add-on).
 Restore from **Database → Backups**. For a copy of your own, run `pg_dump` with the connection string now and then.
 
-**Cost.** At this traffic the two services usually stay within Cloud Run's free allowance, and they cost nothing
-while no one visits. Supabase Pro is about $25 a month. After a quiet spell the first visitor waits a few seconds
-while the site starts; `--min-instances=1` on `humwatan-web` in `cloudbuild.yaml` avoids that for a few dollars
-a month.
+**Cost.** Each service keeps one copy running (`--min-instances=1` in `cloudbuild.yaml`), so no visitor waits for
+it to start: without it, the first visitor after a quiet spell waited 6 to 10 seconds. That idle copy costs roughly
+$10 a month per service; set it back to 0 on either to save that. Busier times stay mostly within Cloud Run's free
+allowance. Supabase Pro is about $25 a month.
 
 **Sign-in and suggestion limits.** They count attempts per visitor address, in the database, so all copies of
 the API share them. Requests that come through the site (`humwatan.org/api/...`) all reach the API from the site's

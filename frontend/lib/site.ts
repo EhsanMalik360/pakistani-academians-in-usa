@@ -30,6 +30,21 @@ export function stamped(url: string): string {
   return `${url}?v=${hash.slice(0, 8)}`;
 }
 
+/** The stamped address of a module and of every module it imports, and they import, and so on. */
+function moduleTree(entry = "/assets/js/main.js"): string[] {
+  const root = path.join(process.cwd(), "public");
+  const seen = new Set<string>();
+  const visit = (url: string) => {
+    if (seen.has(url)) return;
+    seen.add(url);
+    const src = readFileSync(path.join(root, url), "utf8");
+    for (const m of src.matchAll(/^\s*import\s[^;]*?from\s+"(\.[^"]+)"|^\s*import\s+"(\.[^"]+)"/gm))
+      visit(path.posix.join(path.posix.dirname(url), m[1] || m[2]));
+  };
+  visit(entry);
+  return [...seen].map(stamped);
+}
+
 /** An import map that sends every module in public/assets/js to its stamped address, the ones main.js
  *  imports and the ones they load later alike. */
 export function moduleMap(): string {
@@ -44,4 +59,13 @@ export function moduleMap(): string {
   };
   walk("assets/js");
   return JSON.stringify({ imports });
+}
+
+/** The import map, then a modulepreload for every module main.js needs, as plain HTML for the top of the page: the
+ *  browser fetches them all at once, with the page, instead of one level of imports at a time once main.js runs.
+ *  The map must come first (a browser ignores an import map once any module has started loading), which is why
+ *  this isn't left to React, which would move the preloads into the <head>. */
+export function moduleHead(): string {
+  const preloads = moduleTree().map((url) => `<link rel="modulepreload" href="${url}" crossorigin="anonymous">`);
+  return `<script type="importmap">${moduleMap()}</script>\n` + preloads.join("\n");
 }

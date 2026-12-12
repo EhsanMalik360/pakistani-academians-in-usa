@@ -208,15 +208,28 @@ export const fieldColor = (p) => (p.fi < 0 ? "var(--muted)" : `var(--f${p.fi})`)
 const getJson = (url) => fetch(url, { headers: { Accept: "application/json" } })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} for ${url}`))));
 
-/** Make sure these people have the words their cards show (title, research, profile link). */
+const asked = new Map(); // id -> the request bringing their card text, while it's on its way
+
+/** Card text people.js leaves out (profile link, research), for anyone in the list who hasn't got it: one request
+ * for all of them, and never twice for the same person at once. Resolves when it has arrived (or failed: the cards
+ * still show everything else, and it is asked for again next time they're shown). */
+export const hasCard = (p) => !REMOTE || p.p !== undefined;
 export async function loadCards(list) {
-  const need = REMOTE ? list.filter((p) => p.t === undefined) : [];
-  if (!need.length) return;
-  try {
-    const rows = await getJson(`${API}/cards?` + need.map((p) => "id=" + encodeURIComponent(p.id)).join("&"));
-    for (const p of need) if (rows[p.id] && p.t === undefined) Object.assign(p, rows[p.id]);
-  } catch {
-    // The cards still show the name, university and field; their text comes with the next batch that loads.
+  if (!REMOTE) return;
+  const need = list.filter((p) => !hasCard(p) && !asked.has(p.id));
+  if (need.length) {
+    const req = getJson(`${API}/cards?` + need.map((p) => "id=" + encodeURIComponent(p.id)).join("&"))
+      .then((rows) => addCards(rows))
+      .catch(() => {})
+      .finally(() => need.forEach((p) => asked.delete(p.id)));
+    need.forEach((p) => asked.set(p.id, req));
+  }
+  await Promise.all(list.map((p) => asked.get(p.id)).filter(Boolean));
+}
+function addCards(rows) {
+  for (const [id, row] of Object.entries(rows || {})) {
+    const p = byId.get(id);
+    if (p && !hasCard(p)) Object.assign(p, row);
   }
 }
 
@@ -392,7 +405,7 @@ function runSearch(q) {
   if (answers.has(key)) return settle(answers.get(key));
   asking = q;
   getJson(`${REMOTE}?q=${encodeURIComponent(q)}`)
-    .then((answer) => { answers.set(key, answer); settle(answer); })
+    .then((answer) => { addCards(answer.cards); answers.set(key, answer); settle(answer); })
     .catch(() => settle(null));
 }
 
