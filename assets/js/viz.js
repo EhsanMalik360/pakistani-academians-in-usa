@@ -2,10 +2,13 @@ import { $, $$, esc, fmt, plural, cssVar, onVisible, animateNumber, reducedMotio
 import {
   people, FIELDS, FIELD_SHORT, META, COUNTRIES, COUNTRY_KEYS, ROLES, totals, only, openProfessor, on,
   lens, setLens, inLens, countryName, countryShort, countryThe, regionName, placeOf,
+  directoryUrl,
 } from "./store.js";
 import { WORLD } from "./world.js";
 
 export function goToDirectory() {
+  // The directory has its own page; the static copy has it further down this one.
+  if (!$("#directory")) return void location.assign(directoryUrl());
   $("#directory").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
 }
 const scrollTo = (el) => el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });

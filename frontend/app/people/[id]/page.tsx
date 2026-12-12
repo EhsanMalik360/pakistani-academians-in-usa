@@ -93,7 +93,7 @@ export default async function PersonPage({ params }: Props) {
   const color = fieldColor(p.c);
   const source = (p.e || "").split(/\s*;\s*/).find(isHttps) || "";
   const sourceUrl = source || p.p;
-  const schoolLink = (s: string) => `/?school=${encodeURIComponent(s)}#directory`;
+  const schoolLink = (s: string) => `/directory?school=${encodeURIComponent(s)}`;
   const broad = FIELD_SHORT[p.c] || p.c;
   const has = (text: string | undefined, part: string) => !!text && text.toLowerCase().includes(part.toLowerCase());
   // A department or status the title already gives isn't said again.
@@ -123,7 +123,7 @@ export default async function PersonPage({ params }: Props) {
 
       <main className="person-page" id="person">
         <div className="wrap person-wrap">
-          <a className="person-back" href="/#directory" data-back>
+          <a className="person-back" href="/directory" data-back>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>Back to the directory
           </a>
           <article className="person" aria-labelledby="person-title">

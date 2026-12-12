@@ -10,6 +10,15 @@ export function markup(file: string): string {
   return readFileSync(path.join(process.cwd(), "app", file), "utf8");
 }
 
+/** The end of the home page: the side panel, the message toast, the forms' settings and the data scripts. The
+ *  directory page uses the same, so it is written once. */
+export function pageTail(): string {
+  const home = markup("home-body.html");
+  const at = home.indexOf("<!-- Side panel");
+  if (at < 0) throw new Error("app/home-body.html has lost its <!-- Side panel --> marker");
+  return home.slice(at);
+}
+
 /** Where the forms are emailed (a FormSubmit alias), read from the home page's HUMWATAN_CONFIG so it's set in one
  *  place. */
 export const FORM_TO = markup("home-body.html").match(/submitTo:\s*"([^"]*)"/)?.[1] || "";

@@ -1,8 +1,8 @@
-import { $, $$, esc, fmt, plural, debounce, highlight, initials, shortSchool, toast, copyText, ICONS } from "./utils.js";
+import { $, $$, esc, fmt, plural, debounce, highlight, initials, shortSchool, ICONS } from "./utils.js";
 import {
   people, state, FIELDS, FIELD_SHORT, FIELD_TAG, LINKS, STATUS, ROLES, ROLE_HINT, FACETS, COUNTRY_KEYS,
-  on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount, hasFilters,
-  openProfessor, absoluteUrl, fieldColor, countryName, countryShort, regionName, regionShort, lens,
+  on, update, toggle, reset, results, facetCounts, totals, words, corrections, filterCount,
+  openProfessor, fieldColor, countryName, countryShort, regionName, regionShort, lens,
   loadCards, searching, startSearch, profileUrl, REMOTE,
 } from "./store.js";
 
@@ -289,10 +289,6 @@ function bindEvents() {
   $("#sort").addEventListener("change", (e) => update({ sort: e.target.value }));
   $$(".seg [data-view]").forEach((b) => b.addEventListener("click", () => update({ view: b.dataset.view })));
   $("#filters-reset").addEventListener("click", () => { $("#q").value = ""; reset(); });
-  $("#share-search").addEventListener("click", async () => {
-    const ok = await copyText(absoluteUrl());
-    toast(ok ? (hasFilters() ? "Link to this search copied" : "Link to the directory copied") : "Couldn’t copy the link");
-  });
 
   $("#grid").addEventListener("click", (e) => {
     const tie = e.target.closest("[data-school]");

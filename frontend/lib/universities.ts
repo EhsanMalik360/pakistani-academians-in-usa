@@ -16,8 +16,8 @@ export async function getUniversities(): Promise<Universities> {
 }
 
 /** Each link opens the directory with just that university chosen, as if picked from its filters. */
-export const studiedLink = (name: string) => `/?school=${encodeURIComponent(name)}#directory`;
-export const teachLink = (name: string) => `/?uni=${encodeURIComponent(name)}#directory`;
+export const studiedLink = (name: string) => `/directory?school=${encodeURIComponent(name)}`;
+export const teachLink = (name: string) => `/directory?uni=${encodeURIComponent(name)}`;
 
 /** "Aga Khan University, Karachi" → ["Aga Khan University", "Karachi"]: the city is shown apart, more quietly.
  *  "UET (campus not stated)" → ["UET", "campus not stated"]. */

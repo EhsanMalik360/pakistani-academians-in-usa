@@ -7,7 +7,9 @@ function initActions() {
   document.addEventListener("click", (e) => {
     // Came here from the directory: go back to it, with the search and the place in the list as they were.
     const back = e.target.closest("[data-back]");
-    if (back && document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+    // Straight from the directory: go back to it as it was (the same search, the same place in the list).
+    const from = document.referrer ? new URL(document.referrer) : null;
+    if (back && from && from.origin === location.origin && from.pathname === "/directory" && history.length > 1) {
       e.preventDefault();
       history.back();
     }

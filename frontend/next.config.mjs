@@ -2,6 +2,9 @@
 // always used, so the scripts in public/assets/js are unchanged copies of the static site's.
 const API = (process.env.HUMWATAN_API_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
 
+// The directory's search and filters, as they appear in its address (assets/js/store.js, PARAMS).
+const FILTERS = ["q", "country", "field", "school", "state", "uni", "role", "link", "active", "email", "phd", "grant", "sort", "view"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The container build (Dockerfile) sets NEXT_OUTPUT=standalone: a small self-contained server for Cloud Run.
@@ -37,6 +40,9 @@ const nextConfig = {
       { source: "/index.html", destination: "/", permanent: true },
       // Profiles used to open in a side panel at /?p=<id>; each person has their own page now.
       { source: "/", has: [{ type: "query", key: "p", value: "(?<id>[A-Za-z0-9-]+)" }], destination: "/people/:id", permanent: true },
+      // The directory used to be part of the home page (/?school=…#directory); it has its own page now. The search
+      // and filters come along. (A bare /#directory never reaches the server: the page's script sends it on.)
+      ...FILTERS.map((key) => ({ source: "/", has: [{ type: "query", key }], destination: "/directory", permanent: false })),
     ];
   },
 };

@@ -386,7 +386,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .section { padding: clamp(1.75rem, 3vw, 2.5rem) 0; position: relative; }
 .section.alt { background: var(--paper-2); }
 .section-head { max-width: 46rem; margin-bottom: clamp(1rem, 1.8vw, 1.4rem); }
-.section-head h2 { font-size: clamp(1.85rem, 3.6vw, 2.75rem); line-height: 1.06; margin-top: 0.75rem; font-weight: 500; letter-spacing: -0.025em; }
+.section-head h2, .section-head h1 { font-size: clamp(1.85rem, 3.6vw, 2.75rem); line-height: 1.06; margin-top: 0.75rem; font-weight: 500; letter-spacing: -0.025em; }
 .section-lede { margin-top: 0.75rem; color: var(--ink-2); font-size: 1.05rem; max-width: 40rem; }
 
 .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
@@ -791,6 +791,8 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .dir-head .section-head { margin-bottom: 0; }
 .dir-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; }
 .dir-add p { color: var(--muted); font-size: 0.92rem; }
+/* The directory's own page: below the header bar. */
+.dir-page { padding-top: var(--nav-h); }
 .sentinel { height: 1px; }
 .load-more { display: flex; margin: 1.1rem auto 0; }
 

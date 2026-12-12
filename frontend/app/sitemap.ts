@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const people: { id: string; updated: string }[] = await r.json();
     return [
       home,
+      { url: `${SITE_URL}directory`, changeFrequency: "weekly" as const, priority: 0.9 },
       ...["pakistan", "abroad"].map((g) => ({
         url: `${SITE_URL}universities/${g}`,
         changeFrequency: "weekly" as const,

@@ -30,7 +30,7 @@ export function PageHead() {
   );
 }
 
-export function Header({ current }: { current?: "universities" }) {
+export function Header({ current }: { current?: "universities" | "directory" }) {
   return (
     <header className="nav" id="nav" data-over="page">
       <div className="nav-inner">
@@ -44,7 +44,7 @@ export function Header({ current }: { current?: "universities" }) {
         <nav className="nav-links" aria-label="Sections">
           <a href="/#bridge">Bridge</a>
           <a href="/#map">Map</a>
-          <a href="/#directory">Directory</a>
+          <a href="/directory" aria-current={current === "directory" ? "true" : undefined}>Directory</a>
           <a href={UNIVERSITIES} aria-current={current === "universities" ? "true" : undefined}>Universities</a>
           <a href="/#about">About</a>
         </nav>
@@ -59,7 +59,8 @@ export function Header({ current }: { current?: "universities" }) {
   );
 }
 
-export function Footer() {
+/** `help`: the "Help keep it accurate" column, which the page's script fills in (as on the home page). */
+export function Footer({ help = false }: { help?: boolean }) {
   return (
     <footer className="footer">
       <div className="wrap footer-grid">
@@ -67,6 +68,13 @@ export function Footer() {
           <a className="brand" href="/"><span className="brand-word">Hum Watan</span><span className="brand-urdu" lang="ur" aria-hidden="true">ہم وطن</span></a>
           <p>A volunteer directory to help students in Pakistan reach academics abroad. Not affiliated with any university.</p>
         </div>
+        {help ? (
+          <div>
+            <h2>Help keep it accurate</h2>
+            <p id="suggest-line"></p>
+            <p id="updated"></p>
+          </div>
+        ) : null}
         <div>
           <h2>Browse by university</h2>
           <p><a href="/universities/abroad">Where they teach abroad</a></p>

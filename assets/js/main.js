@@ -1,5 +1,5 @@
 import { $, $$, esc, reducedMotion, initTheme } from "./utils.js";
-import { people, META, readUrl, syncLens, update, byId, openProfessor, REMOTE, profileUrl } from "./store.js";
+import { people, META, readUrl, syncLens, update, byId, openProfessor, REMOTE, profileUrl, directoryUrl } from "./store.js";
 import { initSky, initLegend, initStats, initLens, initBridge, initMap, goToDirectory } from "./viz.js";
 import { initDirectory, currentList } from "./directory.js";
 import { initPanel } from "./panel.js";
@@ -8,8 +8,8 @@ import { initEmbed } from "./embed.js";
 
 function initNav() {
   const nav = $("#nav");
-  const hero = $("#hero");
-  new IntersectionObserver(([e]) => { nav.dataset.over = e.isIntersecting ? "hero" : "page"; }, { rootMargin: `-${64}px 0px 0px 0px` }).observe(hero);
+  const hero = $("#hero"); // the home page's dark top; other pages start below the bar
+  if (hero) new IntersectionObserver(([e]) => { nav.dataset.over = e.isIntersecting ? "hero" : "page"; }, { rootMargin: `-${64}px 0px 0px 0px` }).observe(hero);
   // Over the dark hero, the bar gets its own backdrop once the page moves under it.
   const scrolled = () => nav.classList.toggle("scrolled", window.scrollY > 8);
   window.addEventListener("scroll", scrolled, { passive: true });
@@ -49,19 +49,20 @@ function initHeroSearch() {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = input.value.trim();
-    $("#q").value = q;
-    update({ q });
+    const here = $("#q"); // the static copy has the directory further down this page
+    update({ q }, { silent: !here });
+    if (here) here.value = q;
     goToDirectory();
   });
 }
 
 function initFooter() {
   const btn = (type, text) => `<button type="button" class="link-btn" data-form="${type}">${esc(text)}</button>`;
-  $("#correction-line").innerHTML =
-    "Listed here? " + btn("correct", "Update your listing") + ".";
-  $("#suggest-line").innerHTML =
-    "Know someone who should be here? " + btn("suggest", "Suggest a professor") + ".";
-  $("#updated").textContent = META.updated || window.DIRECTORY_UPDATED
+  const set = (sel, fn) => { const el = $(sel); if (el) fn(el); }; // not every page has each line
+  set("#correction-line", (el) => { el.innerHTML = "Listed here? " + btn("correct", "Update your listing") + "."; });
+  set("#suggest-line", (el) => { el.innerHTML = "Know someone who should be here? " + btn("suggest", "Suggest a professor") + "."; });
+  const updated = $("#updated");
+  if (updated) updated.textContent = META.updated || window.DIRECTORY_UPDATED
     ? `Information last checked ${META.updated || window.DIRECTORY_UPDATED}. Titles change, so confirm details on the faculty profile.`
     : "";
 }
@@ -70,25 +71,29 @@ function boot() {
   const openId = readUrl();
   // An old link to a profile (?p=...): on the live site, each person has their own page now.
   if (REMOTE && openId) return location.replace(profileUrl(META.aliases?.[openId] || openId));
+  const grid = $("#grid");
+  // An old link to the directory on the home page (/#directory): it has its own page now. (Links with a search or
+  // filters, /?school=…#directory, the server sends there itself.)
+  if (!grid && location.hash === "#directory") return location.replace(directoryUrl());
   if (!people.length) {
-    $("#grid").innerHTML = `<div class="empty-state"><h3>The directory couldn’t load</h3><p>Please refresh the page. If it keeps happening, the data file may be missing.</p></div>`;
+    if (grid) grid.innerHTML = `<div class="empty-state"><h3>The directory couldn’t load</h3><p>Please refresh the page. If it keeps happening, the data file may be missing.</p></div>`;
     return;
   }
   syncLens();
   initTheme();
   initNav();
   initReveal();
-  initStats();
-  const sky = initSky();
-  initLegend(sky);
+  // The home page has the sky, the bridge and the map; the directory page has the directory; the static copy, all.
+  if ($("#stats")) initStats();
+  if ($("#sky-canvas")) initLegend(initSky());
   initLens();
-  initBridge();
-  initMap();
-  initDirectory();
+  if ($("#bridge-chart")) initBridge();
+  if ($("#world")) initMap();
+  if (grid) initDirectory();
   initPanel();
   initForms();
   initEmbed();
-  initHeroSearch();
+  if ($("#hero-search")) initHeroSearch();
   initFooter();
   if (openId && byId.has(openId)) openProfessor(openId, currentList());
   // An old "/?fix=<id>" link: open "Update your listing" for that person.

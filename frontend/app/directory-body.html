@@ -1,0 +1,76 @@
+<!-- The directory's own page (/directory). The header, footer and side panel come from app/directory/page.tsx. -->
+<main class="dir-page" id="top">
+  <section class="section directory" id="directory" aria-labelledby="dir-title">
+    <div class="wrap">
+      <div class="dir-head">
+        <header class="section-head">
+          <p class="eyebrow">The directory</p>
+          <h1 id="dir-title">Every professor and researcher, in one place</h1>
+        </header>
+        <div class="dir-add">
+          <p>Can’t find someone?</p>
+          <button type="button" class="btn" data-form="suggest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Suggest a professor
+          </button>
+        </div>
+      </div>
+      <div class="dir-layout">
+        <aside class="filters" id="filters" aria-label="Filters">
+          <div class="filters-head">
+            <h3>Refine</h3>
+            <button type="button" class="link-btn" id="filters-reset">Reset all</button>
+            <button type="button" class="filters-close" id="filters-close" aria-label="Close filters">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div class="filters-body" id="filters-body"></div>
+          <div class="filters-foot">
+            <button type="button" class="btn primary block" id="filters-apply">Show results</button>
+          </div>
+        </aside>
+        <div class="results">
+          <div class="results-bar">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <label class="visually-hidden" for="q">Search by name, research topic, university or city</label>
+              <input id="q" type="search" placeholder="Search name, research topic, university…" autocomplete="off">
+              <kbd aria-hidden="true">/</kbd>
+              <button type="button" class="filters-open" id="filters-open" aria-controls="filters" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                <span class="visually-hidden">Filters</span> <span class="pill-count" id="filters-count" hidden></span>
+              </button>
+            </div>
+          </div>
+          <div class="results-meta">
+            <p class="results-count" id="results-count" aria-live="polite"></p>
+            <div class="results-controls">
+              <label class="select">
+                <span class="visually-hidden">Sort by</span>
+                <select id="sort">
+                  <option value="relevance">Best match</option>
+                  <option value="name">Name, A–Z</option>
+                  <option value="university">University</option>
+                  <option value="country">Country and region</option>
+                  <option value="field">Field</option>
+                </select>
+              </label>
+              <div class="seg" role="group" aria-label="Layout">
+                <button type="button" data-view="cards" aria-pressed="true" aria-label="Card view">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                </button>
+                <button type="button" data-view="list" aria-pressed="false" aria-label="List view">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="active-filters" id="active-filters"></div>
+          <div class="grid" id="grid" data-view="cards"></div>
+          <div class="sentinel" id="sentinel" aria-hidden="true"></div>
+          <button type="button" class="btn ghost load-more" id="load-more" hidden></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

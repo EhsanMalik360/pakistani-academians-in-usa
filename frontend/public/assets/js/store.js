@@ -530,7 +530,8 @@ export function readUrl() {
   return u.get("p");
 }
 
-export function urlFor({ open } = {}) {
+/** The search and filters as a query string ("?q=…&school=…"), or "" for none. */
+function queryFor({ open } = {}) {
   const u = new URLSearchParams();
   if (state.q) u.set("q", state.q);
   for (const f of FACETS) for (const v of state[f]) u.append(PARAMS[f], v);
@@ -542,12 +543,19 @@ export function urlFor({ open } = {}) {
   if (state.view !== "cards") u.set("view", state.view);
   if (open) u.set("p", open);
   const qs = u.toString();
-  return location.pathname + (qs ? "?" + qs : "") + location.hash;
+  return qs ? "?" + qs : "";
 }
+
+export const urlFor = ({ open } = {}) => location.pathname + queryFor({ open }) + location.hash;
+
+/** The directory's own page, with the current search and filters: where the home page's searches and clicks lead. */
+export const directoryUrl = () => "/directory" + queryFor();
 
 let openId = null;
 export function writeUrl(open = openId) {
   openId = open;
+  // Only the directory keeps its search and filters in the address. (The static copy has it on the home page.)
+  if (!document.getElementById("grid")) return;
   history.replaceState(null, "", urlFor({ open }));
 }
 export const absoluteUrl = (open) => new URL(urlFor({ open }), location.href).href;

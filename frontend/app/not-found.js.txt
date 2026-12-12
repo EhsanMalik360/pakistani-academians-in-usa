@@ -1,12 +1,12 @@
   (function () {
     var site = document.getElementById("home").href;
-    document.getElementById("go-home").href = site + "#directory";
+    document.getElementById("go-home").href = site + "directory";
     // Offer a search for the last word of the missing address, e.g. /aga-khan -> "aga khan".
     var last = decodeURIComponent(location.pathname).split("/").filter(Boolean).pop() || "";
     var words = last.replace(/\.[a-z0-9]+$/i, "").replace(/[-_+]+/g, " ").replace(/[^\p{L}\p{N} ]/gu, "").trim();
     if (words.length < 3 || words.length > 60 || /^(index|404)$/i.test(words)) return;
     var a = document.getElementById("search");
-    a.href = site + "?q=" + encodeURIComponent(words) + "#directory";
+    a.href = site + "directory?q=" + encodeURIComponent(words);
     a.textContent = "Search for “" + words + "”";
     a.hidden = false;
   })();
