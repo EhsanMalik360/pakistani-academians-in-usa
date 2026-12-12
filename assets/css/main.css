@@ -795,6 +795,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 0
 .dir-page { padding-top: var(--nav-h); }
 .sentinel { height: 1px; }
 .load-more { display: flex; margin: 1.1rem auto 0; }
+/* The home page's few cards, before the link to the rest. */
+.picks:empty { min-height: 26rem; }
+.picks-more { display: flex; justify-content: center; margin-top: 1.4rem; }
 
 /* ==========================================================================
    About

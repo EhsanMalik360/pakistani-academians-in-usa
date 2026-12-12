@@ -359,6 +359,55 @@ function bindEvents() {
   on("filters", renderAll);
 }
 
+/* ------------------------------------------------- a few people, on the home page */
+
+const PICKS = 10; // two rows of five at most; trimmed to whole rows of the grid
+
+const shuffle = (a) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/** A different few on each visit, one from each field in turn: people still in post, with a university abroad
+ * and a Pakistani university they studied at, so each card shows the whole bridge. */
+function choosePicks() {
+  const pools = new Map();
+  for (const p of people) {
+    if (p.hd || !p.u || !p.a.length || (p.s && p.s !== "active")) continue;
+    if (!pools.has(p.fi)) pools.set(p.fi, []);
+    pools.get(p.fi).push(p);
+  }
+  const fields = shuffle([...pools.values()]).map(shuffle);
+  const out = [];
+  for (let k = 0; out.length < PICKS && fields.some((f) => f.length > k); k++)
+    for (const f of fields) if (f[k] && out.length < PICKS) out.push(f[k]);
+  return out;
+}
+
+/** Show whole rows only: two of them (four cards, one under another, on a narrow screen). */
+function fitPicks(grid) {
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+  const keep = cols < 2 ? 4 : Math.min(cols * 2, Math.floor(PICKS / cols) * cols);
+  $$(".card", grid).forEach((c, i) => { c.hidden = i >= keep; });
+}
+
+export async function initPicks() {
+  const grid = $("#picks");
+  const picks = choosePicks();
+  await loadCards(picks);
+  grid.innerHTML = picks.map((p, i) => card(p, i, [])).join("");
+  fitPicks(grid);
+  window.addEventListener("resize", debounce(() => fitPicks(grid), 150));
+  // A Pakistani university on a card: everyone who studied there, in the directory.
+  grid.addEventListener("click", (e) => {
+    const tie = e.target.closest("[data-school]");
+    if (tie) location.assign("/directory?school=" + encodeURIComponent(tie.dataset.school));
+  });
+}
+
 export function initDirectory() {
   if (REMOTE) readReturn();
   buildFilters();

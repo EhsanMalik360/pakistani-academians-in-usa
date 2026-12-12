@@ -1,7 +1,7 @@
 import { $, $$, esc, reducedMotion, initTheme } from "./utils.js";
 import { people, META, readUrl, syncLens, update, byId, openProfessor, REMOTE, profileUrl, directoryUrl } from "./store.js";
 import { initSky, initLegend, initStats, initLens, initBridge, initMap, goToDirectory } from "./viz.js";
-import { initDirectory, currentList } from "./directory.js";
+import { initDirectory, initPicks, currentList } from "./directory.js";
 import { initPanel } from "./panel.js";
 import { initForms, openForm } from "./forms.js";
 import { initEmbed } from "./embed.js";
@@ -90,6 +90,7 @@ function boot() {
   if ($("#bridge-chart")) initBridge();
   if ($("#world")) initMap();
   if (grid) initDirectory();
+  if ($("#picks")) initPicks();
   initPanel();
   initForms();
   initEmbed();
