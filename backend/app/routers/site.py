@@ -68,8 +68,8 @@ def _compact(p: Person) -> dict:
     row.update(f=p.field_listed, l=p.link_type, q=p.evidence_quote)
     row.update(co=p.institution.country, st=p.institution.region, ro=p.role, m=1 if p.has_public_email else 0,
                id=p.slug)
-    if p.details_hidden:  # name, university, field and profile link only (services.HIDDEN_SUMMARY)
-        row.update(d="", t="", r="", k="", a=[], f="", q="", hd=1)
+    if p.details_hidden:  # their name and faculty profile link only (services.HIDDEN_SUMMARY)
+        row.update(u="", d="", t="", c="", r="", k="", a=[], s="", f="", l="", q="", co="", st="", ro="", m=0, hd=1)
         row.pop("e", None)
         if "w" in row:
             row["w"] = []
@@ -266,6 +266,8 @@ def universities(db: Session = Depends(get_db)):
     teach: dict[str, dict] = {}
     studied: Counter = Counter()
     for row in c.rows.values():
+        if not row["u"]:
+            continue  # they chose to show only their name
         u = teach.setdefault(row["u"], {"co": Counter(), "st": Counter(), "n": 0})
         u["n"] += 1
         u["co"][row.get("co") or ""] += 1

@@ -3,7 +3,7 @@ import { people, byId, CONFIG, on } from "./store.js";
 import { openView, close } from "./panel.js";
 import { formHtml, successHtml, bindForm, UPDATE } from "./listing-form.js";
 
-const listingOf = (p) => `${p.n} (${p.u})`;
+const listingOf = (p) => (p.u ? `${p.n} (${p.u})` : p.n);
 
 export function openForm(type = "suggest", id = null) {
   const p = id ? byId.get(id) : null;

@@ -361,7 +361,7 @@ export function initLegend(sky) {
    Numbers
    ========================================================================== */
 export function initStats() {
-  const unis = new Set(people.map((p) => p.co + "|" + p.u)).size;
+  const unis = new Set(people.filter((p) => p.u).map((p) => p.co + "|" + p.u)).size;
   const schools = new Set(people.flatMap((p) => p.a)).size;
   const items = [
     [people.length, "professors, lecturers and researchers, each with a public source"],

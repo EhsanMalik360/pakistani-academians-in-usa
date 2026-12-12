@@ -11,7 +11,7 @@ const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PERSONAL_MAIL = /@(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|mac|proton|protonmail|gmx|mail|yandex|zoho)\.[a-z.]+$/i;
 
 export const UPDATE = "Update your listing";
-const HIDE_LABEL = "Hide my details: show only my name, university, field and the “Open faculty profile” link";
+const HIDE_LABEL = "Hide my details";
 
 const field = ({ name, label, type = "text", required = false, hint = "", placeholder = "", value = "", wide = false, list = "", autocomplete = "", readonly = false }) => `
   <label class="ff${wide ? " wide" : ""}">
@@ -120,7 +120,7 @@ function validate(form, names) {
 
 const LABELS = {
   professor: "Professor", profile: "Faculty profile", listing: "Listing", details: "What should change",
-  hide_details: "Hide details (show only name, university, field and profile link)",
+  hide_details: "Hide details (show only their name and faculty profile link)",
   is_person: "Is the person listed", email: "Email (reply here to confirm)",
 };
 

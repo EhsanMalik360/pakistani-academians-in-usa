@@ -108,6 +108,7 @@ export const FUNDERS: Record<string, string> = { NIH: "NIH", NSF: "NSF", UKRI: "
 
 export const countryName = (co: string) => COUNTRIES[co]?.name || co;
 export const fieldColor = (c: string) => {
+  if (!c) return "var(--muted)"; // they chose to show only their name
   const i = FIELDS.indexOf(c);
   return `var(--f${(i === -1 ? FIELDS.length : i) % 9})`;
 };
@@ -137,6 +138,7 @@ export const isHttps = (u?: string) => /^https:\/\//.test(u || "");
 
 /** A sentence for search results and link previews: who they are, where, and their tie to Pakistan. */
 export function summary(p: Person): string {
+  if (p.hd) return `${p.n}, an academic abroad with roots in Pakistan, listed in the Hum Watan directory.`;
   const role = p.t || ROLES[p.ro] || "Academic";
   const ties = p.hd ? "" : p.a?.length ? `Studied at ${p.a.slice(0, 2).map(shortSchool).join(" and ")}` : LINKS[p.l] || "";
   const research = p.r ? ` Research: ${p.r}` : "";

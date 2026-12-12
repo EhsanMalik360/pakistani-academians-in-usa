@@ -51,7 +51,7 @@ export function close() {
 function similar(p) {
   const rw = new Set((p.r || "").toLowerCase().match(/[a-z]{5,}/g) || []);
   return people
-    .filter((x) => x.id !== p.id)
+    .filter((x) => x.id !== p.id && !x.hd && !p.hd)
     .map((x) => {
       let s = 0;
       if (x.a.some((a) => p.a.includes(a))) s += 3;
@@ -70,8 +70,8 @@ function similar(p) {
 
 function professorHtml(p) {
   const badges = [
-    `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>`,
-    `<span class="badge">${esc(ROLES[p.ro] || p.ro)}</span>`,
+    p.s ? `<span class="badge">${esc(STATUS[p.s] || p.s)}</span>` : "",
+    p.ro ? `<span class="badge">${esc(ROLES[p.ro] || p.ro)}</span>` : "",
     p.hd ? "" : `<span class="badge">${esc(LINKS[p.l] || "Connection to Pakistan")}</span>`,
     p.m ? `<span class="badge badge-mail">Email on profile</span>` : "",
     p.sv ? `<span class="badge badge-phd">Accepting PhD students</span>` : "",
@@ -89,13 +89,13 @@ function professorHtml(p) {
     <div class="p-head" style="--fc:${fieldColor(p)}">
       <span class="avatar" aria-hidden="true">${esc(initials(p.n))}</span>
       <div>
-        <p class="eyebrow" style="color:${fieldColor(p)}">${esc(FIELD_SHORT[p.c] || p.c)}</p>
+        ${p.c ? `<p class="eyebrow" style="color:${fieldColor(p)}">${esc(FIELD_SHORT[p.c] || p.c)}</p>` : ""}
         <h2 id="panel-title">${esc(p.n)}</h2>
       </div>
     </div>
     <div>
       <p class="p-title">${esc(p.t)}</p>
-      <p class="p-where">${p.d ? esc(p.d) + "<br>" : ""}<strong>${esc(p.u)}</strong> · ${esc(placeOf(p))}</p>
+      ${p.u ? `<p class="p-where">${p.d ? esc(p.d) + "<br>" : ""}<strong>${esc(p.u)}</strong> · ${esc(placeOf(p))}</p>` : ""}
       <div class="p-badges">${badges}</div>
       <div class="p-actions">
         <a class="btn primary" href="${esc(p.p)}" target="_blank" rel="noopener">Open faculty profile ${ICONS.external}</a>
@@ -111,15 +111,15 @@ function professorHtml(p) {
     <section class="p-section">
       <h3>At a glance</h3>
       <dl class="p-dl">
-        <dt>University</dt><dd>${esc(p.u)}</dd>
+        ${p.u ? `<dt>University</dt><dd>${esc(p.u)}</dd>` : ""}
         ${p.d ? `<dt>Department</dt><dd>${esc(p.d)}</dd>` : ""}
         ${p.f ? `<dt>Field as listed</dt><dd>${esc(p.f)}</dd>` : ""}
-        <dt>Country</dt><dd>${esc(countryName(p.co))}</dd>
+        ${p.co ? `<dt>Country</dt><dd>${esc(countryName(p.co))}</dd>` : ""}
         ${p.st ? `<dt>${p.co === "US" ? "State" : "Region"}</dt><dd>${esc(regionName(p.st))}</dd>` : ""}
-        <dt>Role</dt><dd>${esc(ROLES[p.ro] || p.ro)}${p.ro === "researcher" ? ". Often a friendly first contact, though they usually can’t admit students on their own." : ""}</dd>
+        ${p.ro ? `<dt>Role</dt><dd>${esc(ROLES[p.ro] || p.ro)}${p.ro === "researcher" ? ". Often a friendly first contact, though they usually can’t admit students on their own." : ""}</dd>` : ""}
         ${p.sv ? `<dt>PhD students</dt><dd>Their <a href="${esc(p.svUrl)}" target="_blank" rel="noopener">${p.svUrl === p.p ? "university profile" : "university research profile"}</a> says “${esc(p.sv)}”${checkedOn()}. That usually means they are open to supervising; ask whether funding is available.</dd>` : ""}
         ${p.gr.length ? `<dt>Research funding</dt><dd>${grantLine(p.gr)}</dd>` : ""}
-        <dt>Status</dt><dd>${esc(STATUS[p.s] || p.s)}${p.s !== "active" ? ". Less likely to take new students." : ""}</dd>
+        ${p.s ? `<dt>Status</dt><dd>${esc(STATUS[p.s] || p.s)}${p.s !== "active" ? ". Less likely to take new students." : ""}</dd>` : ""}
         <dt>Contact</dt><dd>${p.m ? "Their faculty profile publishes an email address." : "Use the contact details on their faculty profile."} We don’t copy emails here.</dd>
       </dl>
       <p class="p-fix">Is this you? <button type="button" class="link-btn" data-form="correct" data-id="${esc(p.id)}">Update your listing</button>.</p>

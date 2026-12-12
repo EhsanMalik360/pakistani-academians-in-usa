@@ -140,8 +140,9 @@ HAS_PUBLICATIONS = exists().where(Publication.person_id == Person.id)
 # What a person who asked to hide their details still shows: name, university (and where it is), field, status,
 # role and the faculty profile link. Everything else is blanked in every public output: the API, the site's data
 # files, profile pages, cards and the alumni widget. Editors still see it all.
-HIDDEN_SUMMARY = {"title": "", "department": "", "connection": "", "accepting_students": False,
-                  "has_grants": False, "has_publications": False}
+HIDDEN_SUMMARY = {"title": "", "department": "", "field": "", "role": "", "status": "", "link_type": "",
+                  "connection": "", "institution": None, "accepting_students": False, "has_grants": False,
+                  "has_publications": False}
 HIDDEN_DETAIL = {"field_listed": "", "research": "", "evidence_url": "", "evidence_quote": "", "supervision": None,
                  "supervision_url": None, "openalex_id": None, "works_count": None, "studied_at": [],
                  "worked_at": [], "publications": [], "grants": []}

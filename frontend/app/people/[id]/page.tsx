@@ -33,7 +33,7 @@ async function load(params: Props["params"]): Promise<Person> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
-  const title = `${p.n}, ${p.t || ROLES[p.ro] || "academic"} at ${p.u} | Hum Watan`;
+  const title = p.hd ? `${p.n} | Hum Watan` : `${p.n}, ${p.t || ROLES[p.ro] || "academic"} at ${p.u} | Hum Watan`;
   const description = summary(p);
   return {
     title,
@@ -53,7 +53,7 @@ function structured(p: Person): string {
     name: p.n,
     url: pageUrl(p.id),
     ...(p.t ? { jobTitle: p.t } : {}),
-    worksFor: { "@type": "CollegeOrUniversity", name: p.u },
+    ...(p.u ? { worksFor: { "@type": "CollegeOrUniversity", name: p.u } } : {}),
     ...(p.a?.length ? { alumniOf: p.a.map((name) => ({ "@type": "CollegeOrUniversity", name })) } : {}),
     ...(p.r ? { knowsAbout: p.r } : {}),
   };
@@ -94,18 +94,18 @@ export default async function PersonPage({ params }: Props) {
   const source = (p.e || "").split(/\s*;\s*/).find(isHttps) || "";
   const sourceUrl = source || p.p;
   const schoolLink = (s: string) => `/?school=${encodeURIComponent(s)}#directory`;
-  // The field as their university lists it, when it says more than the broad field and the department.
-  const listed = p.f && ![p.c, FIELD_SHORT[p.c] || "", p.d || ""].some((x) => x.toLowerCase().includes(p.f!.toLowerCase())) ? p.f : "";
   const broad = FIELD_SHORT[p.c] || p.c;
-  // "Engineering · Electrical engineering" would say it twice: the listed field alone is enough then.
-  const fieldLabel = listed && listed.toLowerCase().includes(broad.toLowerCase()) ? <>{listed}</> : (
-    <>{broad}{listed ? <span className="p-listed"> · {listed}</span> : null}</>
-  );
   const has = (text: string | undefined, part: string) => !!text && text.toLowerCase().includes(part.toLowerCase());
-  // A department or status the title (or listed field) already gives isn't said again.
-  const department = p.d && !has(p.t, p.d) && !has(listed, p.d) ? p.d : "";
+  // A department or status the title already gives isn't said again.
+  const department = p.d && !has(p.t, p.d) ? p.d : "";
+  // The field as their university lists it ("Psychiatry / Addiction Psychiatry / Neuromodulation"), shown with the
+  // research, in pieces: only the pieces the title, department, research and broad field don't already say.
+  const said = [p.t, p.d, p.r, p.c, broad].join(" ").toLowerCase();
+  const listedParts = [...new Set(
+    (p.f || "").split(/\s*(?:[\/;,()]|\s-\s)\s*/).map((x) => x.trim()).filter((x) => x.length > 2 && !said.includes(x.toLowerCase())),
+  )];
   const status = STATUS[p.s] || p.s;
-  const showStatus = p.s !== "active" && !has(p.t, status.slice(0, 6));
+  const showStatus = !!p.s && p.s !== "active" && !has(p.t, status.slice(0, 6));
   const hasProfile = isHttps(p.p) || /^http:\/\//.test(p.p);
   // Only the research profiles we found, as plain buttons beside the faculty profile: none stands out as missing.
   const research = RESEARCH_SITES.filter(([site]) => isHttps(p.rp?.[site])).map(([site, label]) => [site, label, p.rp![site]!] as const);
@@ -130,7 +130,7 @@ export default async function PersonPage({ params }: Props) {
             <div className="p-head" style={{ "--fc": color } as CSSProperties}>
               <span className="avatar" aria-hidden="true">{initials(p.n)}</span>
               <div>
-                <p className="eyebrow" style={{ color }}><span>{fieldLabel}</span></p>
+                {p.c ? <p className="eyebrow" style={{ color }}><span>{broad}</span></p> : null}
                 <h1 id="person-title" className="person-name">{p.n}</h1>
               </div>
             </div>
@@ -141,10 +141,12 @@ export default async function PersonPage({ params }: Props) {
                   {showStatus ? <> <span className="badge">{status}</span></> : null}
                 </p>
               ) : null}
-              <p className="p-where">
-                {department ? <>{department}<br /></> : null}
-                <strong>{p.u}</strong> · {placeOf(p)}
-              </p>
+              {p.u ? (
+                <p className="p-where">
+                  {department ? <>{department}<br /></> : null}
+                  <strong>{p.u}</strong> · {placeOf(p)}
+                </p>
+              ) : null}
               {hasProfile || research.length ? (
                 <div className="p-actions">
                   {hasProfile ? (
@@ -159,8 +161,15 @@ export default async function PersonPage({ params }: Props) {
               ) : null}
             </div>
 
-            {p.r ? (
-              <section className="p-section"><h2>Research</h2><p>{p.r}</p></section>
+            {p.r || listedParts.length ? (
+              <section className="p-section">
+                <h2>Research</h2>
+                {p.r ? <p>{p.r}</p> : null}
+                {listedParts.length ? (
+                  p.r ? <p className="p-hint">Also listed by their university: {listedParts.join(" · ")}</p>
+                    : <p>{listedParts.join(" · ")}</p>
+                ) : null}
+              </section>
             ) : null}
 
             {p.hd ? null : (
@@ -221,7 +230,7 @@ export default async function PersonPage({ params }: Props) {
                 {p.ro === "researcher" ? (
                   <li>As a researcher, they are often a friendly first contact, though they usually can’t admit students on their own.</li>
                 ) : null}
-                {p.s !== "active" ? (
+                {p.s && p.s !== "active" ? (
                   <li>As {status.toLowerCase()} faculty, they are less likely to take new students.</li>
                 ) : null}
                 <li>Titles change, so confirm the details on their faculty profile.</li>
@@ -254,7 +263,7 @@ export default async function PersonPage({ params }: Props) {
       {/* "Update your listing" opens here (assets/js/person.js), as on the home page. */}
       <div className="panel-backdrop" id="panel-backdrop" hidden></div>
       <aside className="panel narrow" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden
-        tabIndex={-1} data-submit-to={FORM_TO} data-listing={`${p.n} (${p.u})`}>
+        tabIndex={-1} data-submit-to={FORM_TO} data-listing={p.u ? `${p.n} (${p.u})` : p.n}>
         <div className="panel-top">
           <div className="panel-nav" hidden></div>
           <button type="button" className="icon-btn" id="panel-close" aria-label="Close">

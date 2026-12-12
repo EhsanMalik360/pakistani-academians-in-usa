@@ -290,18 +290,23 @@ def test_research_profiles_show_only_those_found(client, tmp_path):
         "researchgate": "https://www.researchgate.net/profile/Adeel-Razi"}
 
 
-def test_hidden_details_show_only_name_university_field_and_profile(client, editor):
+def test_hidden_details_show_only_name_and_profile(client, editor):
     pid = "atif-mian-princeton-university"
     r = client.patch(f"/api/admin/people/{pid}", headers=editor, json={"details_hidden": True})
     assert r.status_code == 200 and r.json()["details_hidden"] and r.json()["research"]  # editors still see it all
     person = client.get(f"/api/site/person/{pid}.json").json()
-    assert person["hd"] == 1 and person["n"] == "Atif Mian" and person["u"] == "Princeton University"
-    assert person["p"] and person["c"]
-    assert not any(person[k] for k in ("t", "d", "r", "k", "a", "q", "f", "sv", "gr", "rp")) and "e" not in person
+    assert person["hd"] == 1 and person["n"] == "Atif Mian" and person["p"]
+    assert not any(person[k] for k in ("u", "c", "co", "st", "ro", "s", "l", "t", "d", "r", "k", "a", "q", "f", "sv",
+                                       "gr", "rp", "sim"))
+    assert "e" not in person
     public = client.get(f"/api/people/{pid}").json()
-    assert public["details_hidden"] and not public["research"] and not public["studied_at"] and public["profile_url"]
+    assert public["details_hidden"] and public["profile_url"] and public["institution"] is None
+    assert not any(public[k] for k in ("research", "studied_at", "field", "title"))
     assert pid not in client.get("/api/site/search", params={"q": "household debt"}).json()["ids"]
     assert pid in client.get("/api/site/search", params={"q": "atif mian"}).json()["ids"]
+    assert pid not in client.get("/api/site/search", params={"q": "princeton"}).json()["ids"]
+    unis = client.get("/api/site/universities.json").json()
+    assert all(u["name"] for u in unis["abroad"])
     assert client.get("/api/site/cards", params={"id": pid}).json()[pid]["r"] == ""
     client.patch(f"/api/admin/people/{pid}", headers=editor, json={"details_hidden": False})
     assert client.get(f"/api/site/person/{pid}.json").json()["r"]

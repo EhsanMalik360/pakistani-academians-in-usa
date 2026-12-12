@@ -16,14 +16,6 @@ export async function generateStaticParams() {
 }
 
 const GROUPS = {
-  pakistan: {
-    title: "Pakistani universities and their alumni teaching abroad | Hum Watan",
-    heading: "Where they studied in Pakistan",
-    tab: "Studied in Pakistan",
-    describe: (d: Universities) =>
-      `The ${d.pakistan.length} universities and colleges in Pakistan where academics now teaching and researching ` +
-      `abroad studied, with how many of each one’s alumni are in the Hum Watan directory.`,
-  },
   abroad: {
     title: "Universities abroad where Pakistani academics teach | Hum Watan",
     heading: "Where they teach",
@@ -31,6 +23,14 @@ const GROUPS = {
     describe: (d: Universities) =>
       `The ${d.abroad.length} universities in ${listOf(countriesOf(d.abroad).map(([co]) => inCountry(co)))} ` +
       `where academics with roots in Pakistan teach and research, with how many of each are in the Hum Watan directory.`,
+  },
+  pakistan: {
+    title: "Pakistani universities and their alumni teaching abroad | Hum Watan",
+    heading: "Where they studied in Pakistan",
+    tab: "Studied in Pakistan",
+    describe: (d: Universities) =>
+      `The ${d.pakistan.length} universities and colleges in Pakistan where academics now teaching and researching ` +
+      `abroad studied, with how many of each one’s alumni are in the Hum Watan directory.`,
   },
 } as const;
 type Group = keyof typeof GROUPS;

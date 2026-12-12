@@ -6,8 +6,8 @@ export const ICON =
   "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230A1611'/><circle cx='22' cy='38' r='5' fill='%235BC796'/><circle cx='44' cy='24' r='5' fill='%23E0B158'/><path d='M22 38 C 30 20, 36 42, 44 24' stroke='%23E8EFE9' stroke-width='3' fill='none' stroke-linecap='round'/></svg>";
 const CSS = stamped("/assets/css/main.css");
 
-/** The universities pages: where they studied in Pakistan first, since that's what most students come for. */
-export const UNIVERSITIES = "/universities/pakistan";
+/** The universities pages open on where they teach abroad. */
+export const UNIVERSITIES = "/universities/abroad";
 
 export function PageHead() {
   return (
@@ -69,8 +69,8 @@ export function Footer() {
         </div>
         <div>
           <h2>Browse by university</h2>
-          <p><a href="/universities/pakistan">Where they studied in Pakistan</a></p>
           <p><a href="/universities/abroad">Where they teach abroad</a></p>
+          <p><a href="/universities/pakistan">Where they studied in Pakistan</a></p>
         </div>
       </div>
     </footer>

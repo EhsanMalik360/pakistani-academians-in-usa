@@ -176,7 +176,7 @@ class Corpus:
         """Up to four people worth a look next to this one: the same Pakistani university, field, place or
         research words (as the profile panel has always chosen them)."""
         p = self.rows.get(pid)
-        if not p:
+        if not p or p.get("hd"):
             return []
         words = lambda r: re.findall(r"[a-z]{5,}", (r or "").lower())
         rw = set(words(p.get("r")))
@@ -185,6 +185,8 @@ class Corpus:
             if e.id == pid:
                 continue
             x = self.rows[e.id]
+            if x.get("hd"):
+                continue
             s = 0
             if any(s_ in a for s_ in x.get("a") or []):
                 s += 3

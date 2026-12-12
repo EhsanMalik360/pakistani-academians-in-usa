@@ -145,24 +145,25 @@ const schoolAliases = (a) => a.flatMap((s) => SCHOOL_ALIASES.filter(([rx]) => rx
 const lastName = (n) => n.replace(/\(.*?\)/g, "").trim().split(/\s+/).pop().toLowerCase();
 
 export const people = (window.PROFESSORS || []).map((p, i) => {
-  let fi = FIELDS.indexOf(p.c);
-  if (fi === -1) {
+  const hidden = Boolean(p.hd); // they chose to show only their name and faculty profile link
+  let fi = hidden ? -1 : FIELDS.indexOf(p.c);
+  if (fi === -1 && !hidden) {
     FIELDS.push(p.c);
     fi = FIELDS.length - 1;
   }
   const a = p.a || [];
   const w = p.w || [];
-  const co = p.co || "US";
+  const co = hidden ? "" : p.co || "US";
   return {
     ...p,
     a,
     w,
     i,
-    fi: fi % 9,
+    fi: hidden ? -1 : fi % 9,
     co,
     st: p.st || "",
-    ro: p.ro || "professor",
-    l: p.l || "educated",
+    ro: hidden ? "" : p.ro || "professor",
+    l: hidden ? "" : p.l || "educated",
     sv: SUPERVISION.people[p.id] || "",
     // The page that says it: their research-portal page when that differs from the listed profile.
     svUrl: SUPERVISION.links[p.id] || p.p,
@@ -198,7 +199,7 @@ window.addEventListener("humwatan:publications", attachPublications);
 // Older share links to a duplicate spelling that has since been merged still open the right person.
 for (const [old, id] of Object.entries(META.aliases || {})) if (!byId.has(old) && byId.has(id)) byId.set(old, byId.get(id));
 
-export const fieldColor = (p) => `var(--f${p.fi})`;
+export const fieldColor = (p) => (p.fi < 0 ? "var(--muted)" : `var(--f${p.fi})`);
 
 /* ------------------------------------------------------- loaded on demand */
 
@@ -462,14 +463,17 @@ export function results() {
     const scores = new Map(list.map((p) => [p, score(p, ws)]));
     list.sort((a, b) => scores.get(b) - scores.get(a) || a.last.localeCompare(b.last));
   } else if (by === "university") {
-    list.sort((a, b) => a.u.localeCompare(b.u) || a.last.localeCompare(b.last));
+    list.sort((a, b) => nameOnly(a) - nameOnly(b) || a.u.localeCompare(b.u) || a.last.localeCompare(b.last));
   } else if (by === "country") {
-    list.sort((a, b) => COUNTRY_KEYS.indexOf(a.co) - COUNTRY_KEYS.indexOf(b.co) || regionName(a.st).localeCompare(regionName(b.st)) || a.u.localeCompare(b.u) || a.last.localeCompare(b.last));
+    list.sort((a, b) => nameOnly(a) - nameOnly(b) || COUNTRY_KEYS.indexOf(a.co) - COUNTRY_KEYS.indexOf(b.co) || regionName(a.st).localeCompare(regionName(b.st)) || a.u.localeCompare(b.u) || a.last.localeCompare(b.last));
   } else if (by === "field") {
-    list.sort((a, b) => a.fi - b.fi || a.last.localeCompare(b.last));
+    list.sort((a, b) => nameOnly(a) - nameOnly(b) || a.fi - b.fi || a.last.localeCompare(b.last));
   }
   return list;
 }
+
+/** 1 for someone who shows only their name: no university, country or field to sort them by. */
+const nameOnly = (p) => (p.hd ? 1 : 0);
 
 /** Counts for each value of a facet, given every other active filter. */
 export function facetCounts(facet) {

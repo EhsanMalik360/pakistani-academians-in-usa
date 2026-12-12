@@ -52,7 +52,7 @@ class PersonSummary(BaseModel):
     status: str
     link_type: str
     connection: str
-    institution: InstitutionRef
+    institution: InstitutionRef | None  # None when they chose to show only their name
     accepting_students: bool
     has_grants: bool
     has_publications: bool
